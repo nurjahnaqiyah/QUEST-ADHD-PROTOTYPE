@@ -9,22 +9,30 @@
 <body>
   <header>
     <h1>🌟 Quest ADHD</h1>
-    <div id="statusBadge" class="badge online">Online</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="currentUserBadge" class="badge user-badge hidden"></span>
+      <div id="statusBadge" class="badge online">Online</div>
+    </div>
   </header>
 
   <main>
-    <!-- 1. SKRIN LOGIN (RBAC) -->
+    <!-- 1. SKRIN LOGIN DENGAN CREDENTIALS (RBAC & SECURITY) -->
     <section id="loginView" class="card">
-      <h2>Log Masuk</h2>
-      <p>Pilih peranan untuk demo:</p>
-      <div class="btn-group">
-        <button class="btn student" onclick="login('student')">👦 Pelajar (Student)</button>
-        <button class="btn teacher" onclick="login('teacher')">👩‍🏫 Guru (Teacher)</button>
-        <button class="btn admin" onclick="login('admin')">🛡️ Admin</button>
+      <h2>Log Masuk Sistem</h2>
+      <p>Masukkan username dan password:</p>
+      <input type="text" id="loginUser" placeholder="Username (cth: student / teacher / admin)">
+      <input type="password" id="loginPass" placeholder="Password (cth: 123)">
+      <button class="btn student" style="width:100%; margin-top:10px;" onclick="login()">Log Masuk</button>
+      <p id="loginError" class="error-text"></p>
+      <div class="hint-box">
+        <small><strong>Akaun Demo:</strong><br>
+        Student: <code>student</code> / <code>123</code> |
+        Teacher: <code>teacher</code> / <code>123</code> |
+        Admin: <code>admin</code> / <code>123</code></small>
       </div>
     </section>
 
-    <!-- 2. DASHBOARD PELAJAR (USABILITY + TIMER + PERFORMANCE) -->
+    <!-- 2. DASHBOARD PELAJAR (KATEGORI + KUIZ + AUDIO + SUMMARY) -->
     <section id="studentView" class="card hidden">
       <div class="top-bar">
         <h2>Misi Belajar Anda</h2>
@@ -32,45 +40,147 @@
       </div>
       <div class="points-box">⭐ Mata Ganjaran: <span id="studentPoints">0</span></div>
 
-      <div id="quizBox">
+      <!-- PILIHAN KATEGORI PEMBELAJARAN -->
+      <div id="categoryView">
+        <h3>Pilih Bahagian Pembelajaran:</h3>
+        <div class="category-grid">
+          <button class="cat-card cat-math" onclick="selectCategory('Matematik')">
+            <span class="cat-icon">🔢</span>
+            <span>Matematik</span>
+          </button>
+          <button class="cat-card cat-bm" onclick="selectCategory('Bahasa Melayu')">
+            <span class="cat-icon">🔤</span>
+            <span>Bahasa Melayu</span>
+          </button>
+          <button class="cat-card cat-focus" onclick="selectCategory('Fokus & Logik')">
+            <span class="cat-icon">🎯</span>
+            <span>Fokus & Logik</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KOTAK KUIZ -->
+      <div id="quizBox" class="hidden">
+        <div class="top-bar" style="margin-bottom:10px;">
+          <button class="btn-small" style="background:#64748b;" onclick="backToCategories()">← Tukar Bahagian</button>
+          <span id="activeCategoryBadge" class="student-summary-badge"></span>
+        </div>
         <div class="timer-box">⏱️ Masa Tinggal: <span id="timerText">30</span> saat</div>
         <h3 id="questionText">Tekan Mula untuk jawab misi!</h3>
         <div id="optionsBox" class="btn-group"></div>
         <button id="startQuizBtn" class="btn primary" onclick="startQuest()">Mula Misi</button>
       </div>
+
       <p id="feedbackText" class="feedback"></p>
+      <!-- SUMMARY PRESTASI PELAJAR (DENGAN CONFETTI & ANIMASI) -->
+      <div id="studentSummary" class="summary-card hidden">
+        <!-- Mata Sesi Menonjol di Atas -->
+        <div class="session-points-hero">
+          <span class="hero-label">MATA SESI INI</span>
+          <span id="sumScore" class="hero-points">⭐ +0</span>
+        </div>
+
+        <div id="summaryIcon" class="trophy-badge">🏆</div>
+        <h3 id="summaryHeading" class="summary-title">Ringkasan Prestasi Anda!</h3>
+
+        <div class="progress-wrapper">
+          <div id="progressBar" class="progress-bar">0%</div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-item box-blue">
+            <span class="sum-icon">📝</span>
+            <span class="sum-label">Jumlah Soalan</span>
+            <span id="sumTotal" class="sum-value">0</span>
+          </div>
+          <div class="summary-item box-green">
+            <span class="sum-icon">✅</span>
+            <span class="sum-label">Betul</span>
+            <span id="sumCorrect" class="sum-value">0</span>
+          </div>
+          <div class="summary-item box-red" style="grid-column: span 2;">
+            <span class="sum-icon">❌</span>
+            <span class="sum-label">Salah / Masa Tamat</span>
+            <span id="sumWrong" class="sum-value">0</span>
+          </div>
+        </div>
+
+        <p id="sumMessage" class="summary-message"></p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn primary" style="flex:1;" onclick="restartQuests()">🔄 Ulang Bahagian Ini</button>
+          <button class="btn student" style="flex:1; margin-top:10px;" onclick="backToCategories()">📚 Pilih Bahagian Lain</button>
+        </div>
+      </div>
+
     </section>
 
-    <!-- 3. DASHBOARD GURU (CREATE TASK + REPORT) -->
+    <!-- 3. DASHBOARD GURU (CIPTA, EDIT/PADAM, LAPORAN IKUT PELAJAR & PRINT PDF) -->
     <section id="teacherView" class="card hidden">
       <div class="top-bar">
         <h2>Dashboard Guru</h2>
         <button class="btn-small" onclick="logout()">Log Keluar</button>
       </div>
+
       <div class="sub-card">
-        <h3>Cipta Misi Baharu</h3>
-        <input type="text" id="newTaskName" placeholder="Contoh: Berapakah 3 + 2?">
+        <h3>Cipta / Edit Misi</h3>
+        <label for="newTaskCategory"><strong>Kategori:</strong></label>
+        <select id="newTaskCategory">
+          <option value="Matematik">Matematik</option>
+          <option value="Bahasa Melayu">Bahasa Melayu</option>
+          <option value="Fokus & Logik">Fokus & Logik</option>
+        </select>
+        <input type="text" id="newTaskName" placeholder="Soalan (cth: Berapakah 3 + 2?)">
+        <input type="text" id="optA" placeholder="Pilihan A (cth: 4)">
+        <input type="text" id="optB" placeholder="Pilihan B (cth: 5)">
+        <input type="text" id="optC" placeholder="Pilihan C (cth: 6)">
+        <label for="correctOpt"><strong>Jawapan Betul:</strong></label>
+        <select id="correctOpt">
+          <option value="A">Pilihan A</option>
+          <option value="B">Pilihan B</option>
+          <option value="C">Pilihan C</option>
+        </select>
+        <label for="newTaskTimer"><strong>Masa (saat):</strong></label>
         <input type="number" id="newTaskTimer" value="30" min="10" max="120">
-        <button class="btn primary" onclick="createTask()">Simpan & Hantar</button>
+        <button id="saveTaskBtn" class="btn primary" onclick="createTask()">Simpan & Hantar</button>
       </div>
+
       <div class="sub-card">
-        <h3>Laporan Prestasi Pelajar</h3>
-        <ul id="reportList"></ul>
+        <h3>Senarai Misi Sedia Ada (Edit / Padam)</h3>
+        <ul id="questManageList"></ul>
+      </div>
+
+      <div class="sub-card" id="reportSection">
+        <div class="top-bar">
+          <h3>Laporan Prestasi Pelajar</h3>
+          <button class="btn-print" onclick="exportReportPDF()">🖨️ Export / Print PDF</button>
+        </div>
+        <div id="reportList"></div>
       </div>
     </section>
 
-    <!-- 4. DASHBOARD ADMIN -->
+    <!-- 4. DASHBOARD ADMIN (URUS, EDIT & PADAM AKAUN) -->
     <section id="adminView" class="card hidden">
       <div class="top-bar">
         <h2>Dashboard Admin</h2>
         <button class="btn-small" onclick="logout()">Log Keluar</button>
       </div>
-      <p>Pengurusan akaun dan peranan pengguna (RBAC).</p>
-      <ul id="userList">
-        <li>Ali (Student) - Aktif</li>
-        <li>Cikgu Aminah (Teacher) - Aktif</li>
-        <li>Admin PPDK (Admin) - Aktif</li>
-      </ul>
+
+      <div class="sub-card">
+        <h3 id="userFormTitle">Tambah Akaun Pengguna Baharu</h3>
+        <input type="text" id="newUsername" placeholder="Username baharu (cth: ali)">
+        <input type="text" id="newPassword" placeholder="Password (cth: 123)">
+        <select id="newRole">
+          <option value="student">Student</option>
+          <option value="teacher">Teacher</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button id="saveUserBtn" class="btn admin" style="width:100%; margin-top:8px;" onclick="addUser()">+ Tambah Akaun</button>
+      </div>
+
+      <div class="sub-card">
+        <h3>Senarai Akaun Pengguna (RBAC)</h3>
+        <ul id="userList"></ul>
+      </div>
     </section>
   </main>
 
