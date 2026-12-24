@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quest ADHD - PPDK USM</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🌟 Quest ADHD</h1>
+    <div id="statusBadge" class="badge online">Online</div>
+  </header>
+
+  <main>
+    <!-- 1. SKRIN LOGIN (RBAC) -->
+    <section id="loginView" class="card">
+      <h2>Log Masuk</h2>
+      <p>Pilih peranan untuk demo:</p>
+      <div class="btn-group">
+        <button class="btn student" onclick="login('student')">👦 Pelajar (Student)</button>
+        <button class="btn teacher" onclick="login('teacher')">👩‍🏫 Guru (Teacher)</button>
+        <button class="btn admin" onclick="login('admin')">🛡️ Admin</button>
+      </div>
+    </section>
+
+    <!-- 2. DASHBOARD PELAJAR (USABILITY + TIMER + PERFORMANCE) -->
+    <section id="studentView" class="card hidden">
+      <div class="top-bar">
+        <h2>Misi Belajar Anda</h2>
+        <button class="btn-small" onclick="logout()">Log Keluar</button>
+      </div>
+      <div class="points-box">⭐ Mata Ganjaran: <span id="studentPoints">0</span></div>
+
+      <div id="quizBox">
+        <div class="timer-box">⏱️ Masa Tinggal: <span id="timerText">30</span> saat</div>
+        <h3 id="questionText">Tekan Mula untuk jawab misi!</h3>
+        <div id="optionsBox" class="btn-group"></div>
+        <button id="startQuizBtn" class="btn primary" onclick="startQuest()">Mula Misi</button>
+      </div>
+      <p id="feedbackText" class="feedback"></p>
+    </section>
+
+    <!-- 3. DASHBOARD GURU (CREATE TASK + REPORT) -->
+    <section id="teacherView" class="card hidden">
+      <div class="top-bar">
+        <h2>Dashboard Guru</h2>
+        <button class="btn-small" onclick="logout()">Log Keluar</button>
+      </div>
+      <div class="sub-card">
+        <h3>Cipta Misi Baharu</h3>
+        <input type="text" id="newTaskName" placeholder="Contoh: Berapakah 3 + 2?">
+        <input type="number" id="newTaskTimer" value="30" min="10" max="120">
+        <button class="btn primary" onclick="createTask()">Simpan & Hantar</button>
+      </div>
+      <div class="sub-card">
+        <h3>Laporan Prestasi Pelajar</h3>
+        <ul id="reportList"></ul>
+      </div>
+    </section>
+
+    <!-- 4. DASHBOARD ADMIN -->
+    <section id="adminView" class="card hidden">
+      <div class="top-bar">
+        <h2>Dashboard Admin</h2>
+        <button class="btn-small" onclick="logout()">Log Keluar</button>
+      </div>
+      <p>Pengurusan akaun dan peranan pengguna (RBAC).</p>
+      <ul id="userList">
+        <li>Ali (Student) - Aktif</li>
+        <li>Cikgu Aminah (Teacher) - Aktif</li>
+        <li>Admin PPDK (Admin) - Aktif</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
