@@ -1,3 +1,4 @@
+// Speech synthesis exposes system-installed voices, which may load asynchronously.
 function speakQuestion() {
   if (!('speechSynthesis' in window)) {
     window.alert(t('noSpeech'));
@@ -18,6 +19,7 @@ function speakQuestion() {
 
     const prefix = selectedLanguage === 'ms' ? 'ms' : 'en';
     const voice = voices.find(candidate => candidate.lang.toLowerCase().startsWith(prefix));
+    // Do not let the browser silently read Malay text with its default English voice.
     if (selectedLanguage === 'ms' && !voice) {
       finished = true;
       synthesis.removeEventListener('voiceschanged', onVoicesChanged);
@@ -40,6 +42,7 @@ function speakQuestion() {
 
   if (speakWithAvailableVoice()) return;
 
+  // Wait briefly for browsers that populate their voice list after page load.
   synthesis.addEventListener('voiceschanged', onVoicesChanged);
   voiceTimeout = window.setTimeout(() => {
     if (finished) return;
@@ -84,9 +87,11 @@ function playSound(type) {
   gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + notes.length * 0.14);
   oscillator.start();
   oscillator.stop(context.currentTime + notes.length * 0.14);
+  // Close the audio context after playback to avoid leaks.
   oscillator.onended = () => context.close();
 }
 
+// Keep the celebration small and skip it when the learner requests reduced motion.
 function launchConfetti() {
   const colors = ['#f6c85f', '#69c5a1', '#6d9ee8', '#f08c77'];
   for (let index = 0; index < 32; index += 1) {

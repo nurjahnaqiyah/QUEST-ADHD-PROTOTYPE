@@ -1,3 +1,4 @@
+/* Shared palette and typography. */
 :root {
   font-family: "Trebuchet MS", Arial, sans-serif;
   color: #26374a;
@@ -13,6 +14,7 @@
   --shadow: 0 16px 42px rgba(53, 91, 125, 0.1);
 }
 
+/* Base controls, keyboard focus, and the shared page header. */
 * { box-sizing: border-box; }
 body {
   min-width: 320px;
@@ -31,7 +33,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .app-header {
   min-height: 78px;
-  padding: 12px max(22px, calc((100% - 1060px) / 2));
+  padding: 12px clamp(16px, 2.5vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -46,16 +48,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .brand strong { display: block; color: #386ba9; font-size: 21px; line-height: 1; }
 .brand small { display: block; margin-top: 4px; color: #8a9aaa; font-size: 9px; font-weight: 900; letter-spacing: 1.25px; }
-.header-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.header-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .language-control {
   display: flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--border);
   border-radius: 12px; background: #fff; color: var(--muted);
 }
 .language-control select { max-width: 150px; border: 0; background: transparent; color: var(--ink); font-size: 14px; }
 .badge { padding: 7px 11px; border-radius: 99px; font-size: 12px; font-weight: 800; }
+.pending-sync { max-width: 250px; color: #785c1f; background: #fff3d6; }
 .online { color: #347b5d; background: #e3f5e9; }
 .offline { color: #8b6722; background: #fff2d4; }
-.user-badge { color: #386ba9; background: #eaf2ff; }
+.user-badge { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #386ba9; background: #eaf2ff; }
+.header-logout { flex: 0 0 auto; border: 1px solid var(--border); background: #fff; color: #55728e; }
+.header-logout:hover { background: #f3f7fa; }
+/* Common card and sign-in styles. */
 main { width: min(100% - 32px, 940px); margin: 38px auto 24px; }
 .card {
   padding: clamp(22px, 5vw, 44px);
@@ -97,6 +103,7 @@ input, select {
 .quality-details ul { margin: 10px 0 0; padding-left: 18px; }
 .quality-details li { margin: 8px 0; line-height: 1.5; }
 .quality-details strong { color: #4d6881; }
+/* Dashboard headings and student learning-path cards. */
 .dashboard-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .dashboard-heading .eyebrow { margin-top: 0; }
 .btn-small { min-height: 39px; padding: 8px 12px; border: 0; border-radius: 10px; font-weight: 800; cursor: pointer; }
@@ -121,6 +128,8 @@ input, select {
 .cat-math { background: #eef5ff; border-color: #dceaff; }
 .cat-words { background: #edf8f1; border-color: #d9f0e0; }
 .cat-focus { background: #f5f0ff; border-color: #e8ddff; }
+.cat-custom { background: #fff3e8; border-color: #f6dfc6; }
+/* Mission progress, answer choices, and learner feedback. */
 .mission-card { margin-top: 20px; padding: clamp(18px, 4vw, 34px); border-radius: 24px; background: #f8fbfe; border: 1px solid #e8f0f6; }
 .mission-top, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .text-button { padding: 7px 0; border: 0; background: transparent; color: #5079a2; font-weight: 800; cursor: pointer; }
@@ -146,6 +155,8 @@ input, select {
 .feedback { min-height: 28px; margin: 10px 0 0; font-size: 16px; font-weight: 800; text-align: center; }
 .feedback-correct { color: #43815e; }
 .feedback-try { color: #8d7463; }
+.feedback-pending { color: #785c1f; }
+/* Completion summary and teacher/admin management cards. */
 .summary-card { margin-top: 20px; padding: 30px; border: 1px solid #e8eef4; border-radius: 24px; background: linear-gradient(135deg, #f7fbff, #fffdf7); text-align: center; }
 .summary-sparkle { font-size: 45px; }
 .summary-title { margin: 7px 0; color: #476b8e; font-size: 28px; }
@@ -159,20 +170,34 @@ input, select {
 .sub-card { margin-top: 18px; padding: 21px; border: 1px solid #e7eef4; border-radius: 18px; background: #fbfdff; text-align: left; }
 .sub-card h2 { margin-bottom: 13px; color: #4b6b88; font-size: 19px; }
 .sub-card label { margin-top: 13px; }
+.field-note { display: block; margin: -6px 0 10px; color: #718399; font-size: 12px; line-height: 1.5; }
+.category-dialog { width: min(92vw, 480px); padding: clamp(20px, 5vw, 28px); border: 1px solid #e2ebf2; border-radius: 20px; color: var(--ink); box-shadow: 0 20px 60px rgba(27, 48, 68, 0.24); }
+.category-dialog::backdrop { background: rgba(31, 48, 65, 0.48); }
+.category-dialog h2 { margin: 0 0 10px; color: #365f8e; }
+.category-dialog > p { color: #5f7183; font-size: 14px; line-height: 1.5; }
+.category-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.category-dialog-actions .btn { width: auto; min-height: 42px; margin-top: 0; padding: 9px 13px; font-size: 14px; }
 .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .manage-list { margin: 0; padding: 0; list-style: none; }
 .manage-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-bottom: 1px solid #e9eff4; }
 .manage-list li:last-child { border-bottom: 0; }
 .manage-list li > strong { overflow-wrap: anywhere; }
+.manage-list li.mission-category-heading { display: block; margin-top: 8px; padding: 10px; border: 0; border-radius: 10px; background: #eef5fb; color: #496b8a; font-weight: 900; }
 .list-actions { display: flex; gap: 7px; flex-shrink: 0; }
 .empty-note { padding: 15px; color: var(--muted); text-align: center; }
+/* Per-student report cards and their expandable attempt tables. */
 .student-report-group { margin-top: 14px; padding: 15px; border: 1px solid #e4edf4; border-radius: 15px; background: #fff; }
 .student-report-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .student-report-header h3 { margin: 0; color: #496b8a; font-size: 16px; }
+.student-report-points, .student-report-categories, .student-report-last-active { margin: 10px 0 0; color: #62788d; font-size: 14px; }
+.student-attempt-details { margin-top: 12px; }
+.student-attempt-details > summary { color: #4776a0; font-weight: 800; cursor: pointer; }
 .report-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; }
-.report-table td { padding: 8px; border-top: 1px solid #edf1f4; text-align: left; }
+.report-table th, .report-table td { padding: 8px; border-top: 1px solid #edf1f4; text-align: left; }
+.report-table th { color: #526d86; background: #f4f8fb; }
 .report-table td:nth-child(2) { overflow-wrap: anywhere; }
 .privacy-note { margin: 17px 0 0; padding: 12px; border-radius: 12px; background: #fff7e7; color: #79633c; font-size: 13px; line-height: 1.5; }
+/* Voice setup dialog and small celebration effects. */
 .speech-help-dialog { width: min(92vw, 640px); max-height: 88vh; padding: clamp(20px, 5vw, 32px); overflow-y: auto; border: 1px solid #e2ebf2; border-radius: 22px; color: var(--ink); box-shadow: 0 20px 60px rgba(27, 48, 68, 0.24); }
 .speech-help-dialog::backdrop { background: rgba(31, 48, 65, 0.48); }
 .speech-help-dialog h2 { margin: 0 0 12px; color: #365f8e; }
@@ -188,8 +213,10 @@ input, select {
 footer { padding: 20px; color: #8495a5; text-align: center; font-size: 13px; }
 .confetti-piece { position: fixed; z-index: 9; top: -12px; width: 8px; height: 13px; border-radius: 3px; pointer-events: none; animation: fall 2s ease-in forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(520deg); opacity: 0; } }
+/* Stack touch targets and tables on narrow classroom screens. */
 @media (max-width: 700px) {
-  .app-header { padding: 12px 16px; }
+  .app-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 12px 16px; }
+  .header-tools { width: 100%; justify-content: flex-start; gap: 7px; }
   main { width: min(100% - 20px, 600px); margin-top: 18px; }
   .category-grid { grid-template-columns: 1fr; }
   .cat-card { min-height: 120px; flex-direction: row; justify-content: flex-start; text-align: left; }
@@ -199,9 +226,10 @@ footer { padding: 20px; color: #8495a5; text-align: center; font-size: 13px; }
   .answer-button { min-height: 60px; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .manage-list li { align-items: flex-start; flex-direction: column; }
-  .report-table { font-size: 11px; }
-  .report-table td { padding: 7px 4px; }
+  .report-table { display: block; overflow-x: auto; font-size: 11px; }
+  .report-table th, .report-table td { padding: 7px 4px; }
 }
+/* Respect operating-system motion preferences and print only teacher reports. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
@@ -209,5 +237,7 @@ footer { padding: 20px; color: #8495a5; text-align: center; font-size: 13px; }
   body * { visibility: hidden; }
   #reportSection, #reportSection * { visibility: visible; }
   #reportSection { position: absolute; inset: 0; width: 100%; border: 0; box-shadow: none; }
+  .student-attempt-details:not([open]) > *:not(summary) { display: block !important; }
+  .student-attempt-details > summary { display: none; }
   .btn-small, footer, .app-header { display: none !important; }
 }

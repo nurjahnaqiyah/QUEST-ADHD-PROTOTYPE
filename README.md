@@ -1,17 +1,36 @@
 # Quest ADHD - PPDK USM
 
-Quest is a bilingual (Bahasa Melayu and English) learning-game prototype for short, encouraging learning activities. It includes student missions, teacher-created activities and progress reports, and a demo admin account manager.
+Quest ADHD is a bilingual (Bahasa Melayu and English) learning-game prototype for short, encouraging activities. It includes student missions, teacher-created activities, per-student reports, and an admin account manager. A Node.js server and shared SQLite database let classroom devices use the same accounts, missions, points, and attempt history.
 
-> **Prototype notice:** Quest runs entirely in the browser. Accounts, passwords, points, missions, and progress are stored in that browser's local storage. This is not a secure, multi-device production system.
+> **Prototype notice:** This is intended for a trusted classroom demonstration on a local network. HTTP is the default; optional HTTPS can be enabled with a trusted certificate. The prototype does not encrypt its SQLite database at rest, guarantee 99% uptime, or replace backups and monitoring. Do not use real sensitive student information.
 
-## Run Quest
+## Start the classroom server
 
-1. Download or clone this repository.
-2. Open `index.html` in a recent browser (Chrome or Edge recommended).
-3. Choose the interface language from the globe menu.
-4. Sign in with one of the demo accounts below.
+1. Install Node.js 22.13 or newer on the computer that will host the classroom data.
+2. Download or clone this repository.
+3. In a terminal, change to the project folder and run:
 
-No package installation or build step is required. Keep the `js` folder next to `index.html`; the page loads its scripts from that folder.
+   ```powershell
+   node server.js
+   ```
+
+4. On the server computer, open `http://localhost:3000`.
+5. On each student or teacher device connected to the same Wi-Fi, open `http://<server-computer-LAN-IP>:3000`. For example, if the server computer's local address is `192.168.1.25`, use `http://192.168.1.25:3000`.
+6. If another device cannot connect, allow Node.js through the server computer's firewall on the private classroom network. Keep the server running while the class uses Quest ADHD.
+
+No npm packages or build step are needed. The server creates `data/quest.sqlite` on first run and seeds demo accounts and starter missions. Keep this file on the server computer; it contains the shared classroom data. Back it up while the server is stopped. Set `QUEST_DATA_DIR` before starting the server to place the database in another directory.
+
+### Optional HTTPS
+
+The server can use a PEM certificate and private key supplied by the host. The certificate must be trusted by client devices and valid for the hostname they use:
+
+```powershell
+$env:TLS_CERT_PATH = 'C:\certs\quest-cert.pem'
+$env:TLS_KEY_PATH = 'C:\certs\quest-key.pem'
+node server.js
+```
+
+With both values set, open Quest ADHD using `https://<server-hostname>:3000`. The server marks its session cookie `Secure` and enables HSTS. If either path is missing, startup fails rather than silently claiming HTTPS. HTTPS protects network traffic; it does not encrypt the SQLite file.
 
 ### Demo accounts
 
@@ -21,79 +40,81 @@ No package installation or build step is required. Keep the `js` folder next to 
 | Teacher | `teacher` | `123` |
 | Admin | `admin` | `123` |
 
-These are public demo credentials, not private accounts. Do not use real or sensitive information.
+These are public demo credentials. Change them before a classroom demonstration and do not enter real student names or sensitive information.
 
 ## Student guide
 
-1. Sign in as `student`.
+1. Sign in with an account created by the admin.
 2. Optionally turn on the gentle 60-second timer. It never ends a mission or marks an answer wrong, and pauses while taking a break.
 3. Pick a learning path: Number garden, Word meadow, or Thinking trail.
 4. Press **Start mission**, choose an answer, and read or listen to the feedback.
 5. Use **Hear it** to read the question aloud, or **Take a little break** to pause.
 6. Finish the short mission to see the summary, then retry the path or choose another.
 
-Correct answers earn 10 stars. Stars and attempts remain in this browser after refresh.
+Correct answers earn 10 stars. Points and attempts are saved to the shared server database for the signed-in student. If the connection drops after sign-in, answers can be saved in that browser and synced when the connection returns; their scores are checked after sync.
 
 ## Teacher guide
 
 Sign in as `teacher` to:
 
-- Create a mission by selecting a learning path, entering a question and three answer choices, and selecting the correct choice.
-- Edit or delete missions in the mission list.
-- Review student attempts, correct answers, and stars in Learning progress.
+- Choose **Add a new category** from the mission's Learning path dropdown to add a category, then create, edit, and delete missions shared with the classroom. The mission list is grouped by category.
+- Enter a new category name once. It appears unchanged in both interface languages and becomes a student learning path after at least one active mission is added to it. Students already signed in should refresh or sign in again to load new paths.
+- Review one summary per student, including accuracy, correct answers, points, and performance by learning path.
+- Expand **View attempts** to inspect the student's recent answers.
 - Use **Print report** to print or save the report as a PDF through the browser's print dialog.
 
-Missions created here are saved in the current browser. The prototype stores the question and answers as entered; it does not automatically translate teacher-created content.
+Reports include at most the most recent 100 attempts per student. Teacher-created mission text is saved as entered; it is not automatically translated.
 
 ## Admin guide
 
-Sign in as `admin` to add, edit, or remove demo accounts. The admin screen also warns that these local role checks and browser-stored passwords are not production security.
+Sign in as `admin` to add, edit, or delete accounts. When editing an account, leave the password blank to keep its existing password. Admin accounts cannot remove their own account, change their own role, or delete the final admin account.
 
 ## Language and speech
 
-The interface supports English and Bahasa Melayu. Use the globe menu to switch; the choice is remembered in this browser.
+The interface supports English and Bahasa Melayu. Use the globe menu to switch. If a Malay speech voice is missing, press **Hear it** to open the voice setup guide. It includes steps for Windows, Android, and Apple devices. Voice availability depends on the operating system, browser, and installed speech engine.
 
-If a Malay speech voice is missing, the device may read no Malay audio. Press **Hear it** to open the voice setup guide, which includes steps for Windows, Android, and iPhone/iPad. The guide only opens from the audio button when Quest cannot find a Malay voice. Follow the relevant device steps, then return to the mission and try **Hear it** again. Voice availability depends on the operating system, browser, and installed speech engine.
+## Data and limitations
 
-## Points and saved data
-
-- **Points are per account on this browser/device.** Quest stores them under a browser-local key based on the username, so two accounts have separate point totals on this device.
-- **Points do not sync across devices or browsers.** Signing into the same username somewhere else will not bring its points along.
-- Missions and accounts are also local to this browser. Progress reports are stored locally and grouped by student username for the teacher dashboard.
-- Clearing this browser's site data removes the locally saved Quest data. Private/incognito windows may also discard it when closed.
+- User accounts, hashed passwords, missions, points, and attempts are stored in the shared SQLite database on the server computer.
+- Each device has its own browser session. Students can use the same account from another classroom device and see their server-saved points and progress.
+- During a connection loss, pending answers are stored in that browser's local storage and synced after the same student signs in again. This queue is not encrypted, is not shared across devices, and can be lost if browser data is cleared.
+- The server must be running and reachable over the classroom network for sign-in and game actions.
+- HTTPS is optional and requires a trusted certificate. The SQLite database is not encrypted at rest, and this prototype does not guarantee a specific uptime or automatically replicate/restore database backups.
+- Use only a trusted classroom network and demo data. Do not expose the server to the public internet or enter personally identifiable or sensitive student information.
+- Clearing browser site data signs out that device but does not remove the server database. To back up classroom records, stop the server and copy `data/quest.sqlite` to a secure location.
 
 ## Project layout
 
 ```text
+VIVA_PREPARATION.md Viva talking points, demo flow, and limitations
 index.html       App pages and dialogs
 style.css        Layout, responsive styling, and reduced-motion preferences
 app.js           Startup and event wiring
+server.js        HTTP server, authentication, API, and SQLite persistence
 js/
   data.js        Interface translations and starter missions
-  storage.js     Browser local-storage helpers
   state.js       Shared app state
   i18n.js        Language switching and localized text
+  api.js         Same-origin JSON API helper
+  offline.js     Per-student pending-answer queue and retry
   audio.js       Speech, sound effects, and celebration animation
   auth.js        Sign-in, sign-out, and role-based view selection
   student.js     Learning paths, answers, rewards, and student progress
-  teacher.js     Mission management and progress reports
-  admin.js       Demo account management
+  teacher.js     Mission management and per-student reports
+  admin.js       Account management
 ```
-
-Scripts are loaded in dependency order at the bottom of `index.html`. Keep the script tags in order when adding or moving modules.
 
 ## For development
 
-- Edit a translation in both `ms` and `en` objects in `js/data.js`.
+- Edit UI translations in both `ms` and `en` objects in `js/data.js`.
 - Add starter activities to `defaultQuests` in `js/data.js`.
 - Put student interaction changes in `js/student.js`; teacher and admin functionality belongs in their respective modules.
-- Check JavaScript syntax with `node --check app.js` and `node --check js\<file>.js`.
+- Check JavaScript syntax with `node --check server.js`, `node --check app.js`, and `node --check js\\<file>.js`.
 
 ## Nota ringkas dalam Bahasa Melayu
 
-- Buka `index.html`, pilih bahasa, kemudian log masuk menggunakan akaun demo di atas.
-- Pelajar memilih laluan pembelajaran, menjawab soalan, dan mengumpul 10 bintang bagi setiap jawapan yang betul.
-- Guru boleh mencipta misi dan melihat atau mencetak laporan kemajuan. Admin boleh mengurus akaun demo.
-- Mata disimpan mengikut nama akaun **dalam pelayar/peranti yang sama sahaja**. Data tidak disegerakkan ke peranti lain.
-- Jika suara Bahasa Melayu tiada, tekan **Dengar soalan** untuk membuka panduan pemasangan suara bagi peranti.
-- Ini prototaip setempat, bukan sistem akaun selamat. Jangan simpan maklumat peribadi sebenar.
+- Guru menjalankan `node server.js` pada komputer pelayan. Peranti kelas membuka alamat IP rangkaian komputer itu pada port 3000.
+- Pelajar log masuk menggunakan akaun yang disediakan admin, menjawab misi dan mengumpul 10 bintang bagi setiap jawapan betul.
+- Guru boleh mencipta misi dan melihat laporan mengikut pelajar, termasuk ketepatan, mata, laluan pembelajaran dan cubaan terkini.
+- Data dikongsi melalui pangkalan data SQLite pada komputer pelayan. Pelayan mesti berjalan supaya peranti lain boleh menggunakannya.
+- Ini prototaip rangkaian kelas, bukan sistem untuk internet awam atau maklumat peribadi sebenar.

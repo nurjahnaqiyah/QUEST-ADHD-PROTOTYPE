@@ -11,7 +11,7 @@
   <header class="app-header">
     <a class="brand" href="#" aria-label="Quest ADHD home">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <span><strong>Quest</strong><small>LEARN • PLAY • GROW</small></span>
+      <span><strong>Quest ADHD</strong><small>LEARN • PLAY • GROW</small></span>
     </a>
     <div class="header-tools">
       <label class="language-control" for="languageSelect">
@@ -23,14 +23,17 @@
       </label>
       <span id="currentUserBadge" class="badge user-badge hidden"></span>
       <span id="statusBadge" class="badge online" role="status">● Online</span>
+      <span id="pendingSyncBadge" class="badge pending-sync hidden" role="status"></span>
+      <button id="headerLogoutButton" class="btn-small neutral header-logout hidden" type="button" onclick="logout()" data-i18n="logout">Log out</button>
     </div>
   </header>
 
   <main>
+    <!-- The server selects a dashboard after sign-in. -->
     <section id="loginView" class="card login-card">
       <div class="welcome-art" aria-hidden="true">🌈</div>
       <p class="eyebrow" data-i18n="welcomeEyebrow">YOUR LITTLE STEPS MATTER</p>
-      <h1 data-i18n="loginTitle">Welcome to Quest!</h1>
+      <h1 data-i18n="loginTitle">Welcome to Quest ADHD!</h1>
       <p class="intro" data-i18n="loginIntro">A happy place to learn, one small mission at a time.</p>
       <form id="loginForm">
         <label for="loginUser" data-i18n="username">Username</label>
@@ -49,21 +52,21 @@
         <summary data-i18n="qualityEvidenceTitle">How this prototype demonstrates quality</summary>
         <ul>
           <li><strong data-i18n="qualityUsabilityTitle">Usability & accessibility:</strong> <span data-i18n="qualityUsability">Self-paced short missions, large touch choices, read-aloud prompts and reduced-motion support.</span></li>
-          <li><strong data-i18n="qualityReliabilityTitle">Offline resilience:</strong> <span data-i18n="qualityReliability">Missions, stars and progress are saved locally and remain available offline.</span></li>
-          <li><strong data-i18n="qualityPerformanceTitle">Performance:</strong> <span data-i18n="qualityPerformance">Answer feedback is handled in the browser without a network round trip.</span></li>
+          <li><strong data-i18n="qualityReliabilityTitle">Data reliability:</strong> <span data-i18n="qualityReliability">A shared SQLite database stores attempts and points for connected classroom devices.</span></li>
+          <li><strong data-i18n="qualityPerformanceTitle">Performance:</strong> <span data-i18n="qualityPerformance">The local API saves attempts and point updates in one transaction.</span></li>
           <li><strong data-i18n="qualityModifiabilityTitle">Modifiability:</strong> <span data-i18n="qualityModifiability">Teachers can add and edit data-driven missions from the dashboard.</span></li>
-          <li><strong data-i18n="qualitySecurityTitle">Security limitation:</strong> <span data-i18n="qualitySecurity">Role checks are a local demo only, not production authentication or encrypted storage.</span></li>
+          <li><strong data-i18n="qualitySecurityTitle">Prototype security:</strong> <span data-i18n="qualitySecurity">Passwords are hashed and API permissions are checked on the server.</span></li>
         </ul>
       </details>
     </section>
 
+    <!-- Students choose a path, answer missions, and review progress. -->
     <section id="studentView" class="card hidden">
       <div class="dashboard-heading">
         <div>
           <p class="eyebrow" data-i18n="studentEyebrow">READY FOR A LITTLE ADVENTURE?</p>
           <h1 data-i18n="studentTitle">Your learning garden</h1>
         </div>
-        <button class="btn-small neutral" type="button" onclick="logout()" data-i18n="logout">Log out</button>
       </div>
       <div class="student-stats">
         <div class="points-box"><span aria-hidden="true">⭐</span> <span data-i18n="stars">My stars</span><strong id="studentPoints">0</strong></div>
@@ -75,20 +78,7 @@
           <span data-i18n="gentleTimer">Optional gentle 60-second timer. You can continue after it ends.</span>
         </label>
         <h2 class="section-title" data-i18n="choosePath">Choose a learning path</h2>
-        <div class="category-grid">
-          <button class="cat-card cat-math" type="button" data-category="math">
-            <span class="cat-icon" aria-hidden="true">🔢</span><strong data-i18n="math">Number garden</strong>
-            <small data-i18n="mathDesc">Count, add & explore</small>
-          </button>
-          <button class="cat-card cat-words" type="button" data-category="words">
-            <span class="cat-icon" aria-hidden="true">🔤</span><strong data-i18n="words">Word meadow</strong>
-            <small data-i18n="wordsDesc">Letters & language</small>
-          </button>
-          <button class="cat-card cat-focus" type="button" data-category="focus">
-            <span class="cat-icon" aria-hidden="true">🧩</span><strong data-i18n="focus">Thinking trail</strong>
-            <small data-i18n="focusDesc">Patterns & everyday skills</small>
-          </button>
-        </div>
+        <div id="categoryList" class="category-grid"></div>
       </div>
 
       <section id="quizBox" class="mission-card hidden" aria-live="polite">
@@ -134,19 +124,15 @@
       </section>
     </section>
 
+    <!-- Teachers manage missions and view student progress. -->
     <section id="teacherView" class="card hidden">
       <div class="dashboard-heading">
         <div><p class="eyebrow" data-i18n="teacherEyebrow">GUIDE & CELEBRATE PROGRESS</p><h1 data-i18n="teacherTitle">Teacher dashboard</h1></div>
-        <button class="btn-small neutral" type="button" onclick="logout()" data-i18n="logout">Log out</button>
       </div>
       <div class="sub-card">
         <h2 data-i18n="createMission">Create or edit a mission</h2>
         <label for="newTaskCategory" data-i18n="category">Learning path</label>
-        <select id="newTaskCategory">
-          <option value="math" data-i18n="math">Number garden</option>
-          <option value="words" data-i18n="words">Word meadow</option>
-          <option value="focus" data-i18n="focus">Thinking trail</option>
-        </select>
+        <select id="newTaskCategory"></select>
         <label for="newTaskName" data-i18n="questionLabel">Question</label>
         <input id="newTaskName" type="text" data-i18n-placeholder="questionPlaceholder" placeholder="Write a short, clear question">
         <div class="form-grid">
@@ -168,15 +154,16 @@
       </div>
     </section>
 
+    <!-- Admins manage classroom accounts. -->
     <section id="adminView" class="card hidden">
       <div class="dashboard-heading">
         <div><p class="eyebrow" data-i18n="adminEyebrow">ACCOUNT ACCESS</p><h1 data-i18n="adminTitle">Admin dashboard</h1></div>
-        <button class="btn-small neutral" type="button" onclick="logout()" data-i18n="logout">Log out</button>
       </div>
       <div class="sub-card">
         <h2 id="userFormTitle" data-i18n="addAccount">Add a new account</h2>
         <label for="newUsername" data-i18n="username">Username</label><input id="newUsername" type="text" autocomplete="off">
         <label for="newPassword" data-i18n="password">Password</label><input id="newPassword" type="password" autocomplete="new-password">
+        <small class="field-note" data-i18n="accountPasswordHint">A password is required for new accounts. Leave blank when editing to keep the current password.</small>
         <label for="newRole" data-i18n="role">Role</label>
         <select id="newRole"><option value="student" data-i18n="studentRole">Student</option><option value="teacher" data-i18n="teacherRole">Teacher</option><option value="admin" data-i18n="adminRole">Admin</option></select>
         <button id="saveUserBtn" class="btn secondary full-width" type="button" onclick="addUser()" data-i18n="addAccountButton">+ Add account</button>
@@ -184,14 +171,29 @@
       <div class="sub-card">
         <h2 data-i18n="accounts">Accounts</h2>
         <ul id="userList" class="manage-list"></ul>
-        <p class="privacy-note" data-i18n="localDemoNote">Prototype note: browser storage is not secure authentication or encrypted storage.</p>
+        <p class="privacy-note" data-i18n="localDemoNote">Passwords are hashed in the SQLite database on the server computer. Use the classroom network and demo accounts only.</p>
       </div>
     </section>
   </main>
+  <!-- The final path option opens this category dialog. -->
+  <dialog id="categoryDialog" class="category-dialog" aria-labelledby="categoryDialogTitle">
+    <h2 id="categoryDialogTitle" data-i18n="newCategoryLabel">New category name</h2>
+    <p id="categoryNameHint" data-i18n="categoryNameHint">Students see it as a path after a mission is added. The name stays as entered.</p>
+    <form id="categoryForm">
+      <label for="newCategoryName" data-i18n="newCategoryLabel">New category name</label>
+      <input id="newCategoryName" type="text" maxlength="40" data-i18n-placeholder="categoryNamePlaceholder" placeholder="Example: Life skills" required>
+      <p id="categoryDialogError" class="error-text" role="alert"></p>
+      <div class="category-dialog-actions">
+        <button class="btn-small neutral" type="button" onclick="closeCategoryDialog()" data-i18n="cancelCategory">Cancel</button>
+        <button class="btn secondary" type="submit" data-i18n="addCategory">Add category</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Show voice setup only when the requested voice is unavailable. -->
   <dialog id="speechHelpDialog" class="speech-help-dialog" aria-labelledby="speechHelpTitle">
     <h2 id="speechHelpTitle" data-i18n="voiceHelpTitle">Install a Malay speech voice</h2>
     <p data-i18n="noMalayVoice">A Malay speech voice is not available on this device.</p>
-    <p data-i18n="voiceHelpIntro">Quest uses a speech voice installed on your device. Follow the steps for your device.</p>
+    <p data-i18n="voiceHelpIntro">Quest ADHD uses a speech voice installed on your device. Follow the steps for your device.</p>
     <h3 data-i18n="windowsGuideTitle">Windows 10/11</h3>
     <ol>
       <li data-i18n="windowsVoiceStep1">Press Windows + I to open Settings.</li>
@@ -210,7 +212,7 @@
     <ol>
       <li data-i18n="appleVoiceStep1">Open Settings &gt; Accessibility &gt; Spoken Content &gt; Voices.</li>
       <li data-i18n="appleVoiceStep2">Choose Malay if it is listed and download a voice. Availability depends on your iOS/iPadOS version.</li>
-      <li data-i18n="appleVoiceStep3">Return to Quest and tap Hear it again. If it is still unavailable, close and reopen your browser.</li>
+      <li data-i18n="appleVoiceStep3">Return to Quest ADHD and tap Hear it again. If it is still unavailable, close and reopen your browser.</li>
     </ol>
     <p class="voice-guide-note" data-i18n="voiceHelpAvailability">If Malay is not listed, that speech engine does not provide a Malay voice. Try another installed speech engine or device.</p>
     <p class="voice-help-links">
@@ -220,11 +222,12 @@
     <button class="btn secondary full-width" type="button" onclick="closeSpeechHelp()" data-i18n="closeVoiceGuide">Close guide</button>
   </dialog>
   <footer><span data-i18n="footerNote">Made for small steps and bright minds.</span> <span aria-hidden="true">💛</span></footer>
-  <!-- Keep the classic scripts in dependency order so index.html also works from file://. -->
+  <!-- Load shared modules before app startup. -->
   <script src="js/data.js"></script>
-  <script src="js/storage.js"></script>
   <script src="js/state.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/offline.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/student.js"></script>
   <script src="js/teacher.js"></script>

@@ -1,3 +1,4 @@
+// A learning path is a short sequence of missions filtered from the shared quest list.
 function selectCategory(category) {
   const missions = quests.filter(quest => quest.category === category);
   if (!missions.length) {
@@ -10,16 +11,49 @@ function selectCategory(category) {
   sessionCorrect = 0;
   sessionWrong = 0;
   sessionScore = 0;
+  sessionPending = 0;
+  activeLearningSessionId = createAttemptRequestId();
   answered = false;
   document.getElementById('categoryView').classList.add('hidden');
   document.getElementById('studentSummary').classList.add('hidden');
   document.getElementById('quizBox').classList.remove('hidden');
-  document.getElementById('activeCategoryBadge').textContent = t(category);
+  document.getElementById('activeCategoryBadge').textContent = categoryLabel(category);
   document.getElementById('feedbackText').textContent = '';
   document.getElementById('breakPanel').classList.add('hidden');
   renderQuestion();
 }
 
+// Build paths from categories with active missions.
+function renderCategories() {
+  const container = document.getElementById('categoryList');
+  if (!container) return;
+  container.replaceChildren();
+  const icons = { math: '🔢', words: '🔤', focus: '🧩' };
+  const classes = { math: 'cat-math', words: 'cat-words', focus: 'cat-focus' };
+  categories.filter(category => category.missionCount > 0).forEach(category => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `cat-card ${classes[category.name] || 'cat-custom'}`;
+    button.dataset.category = category.name;
+
+    const icon = document.createElement('span');
+    icon.className = 'cat-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = icons[category.name] || '📚';
+    const name = document.createElement('strong');
+    name.textContent = categoryLabel(category.name);
+    button.append(icon, name);
+
+    if (category.isBuiltIn) {
+      const description = document.createElement('small');
+      description.textContent = t(`${category.name}Desc`);
+      button.appendChild(description);
+    }
+    container.appendChild(button);
+  });
+}
+
+// Rebuild the current mission's answer buttons.
 function renderQuestion() {
   if (!activeQuests.length || currentQuestIndex >= activeQuests.length) return;
   answered = false;
@@ -59,6 +93,7 @@ function startGentleTimer() {
   runGentleTimer();
 }
 
+// The timer is optional and never submits an answer or ends the mission.
 function runGentleTimer() {
   const status = document.getElementById('gentleTimerStatus');
   status.textContent = t('timerRemaining').replace('{seconds}', gentleTimeLeft);
@@ -82,7 +117,7 @@ function startQuest() {
   renderQuestion();
 }
 
-function checkAnswer(selectedIndex) {
+async function checkAnswer(selectedIndex) {
   if (answered || !activeQuests[currentQuestIndex]) return;
   answered = true;
   clearInterval(gentleTimerInterval);
@@ -90,29 +125,108 @@ function checkAnswer(selectedIndex) {
   gentleTimerPaused = false;
   document.getElementById('gentleTimerStatus').classList.add('hidden');
   const mission = activeQuests[currentQuestIndex];
-  const correct = selectedIndex === mission.answerIndex;
   const feedback = document.getElementById('feedbackText');
-  document.querySelectorAll('.answer-button').forEach((button, index) => {
-    button.disabled = true;
-    if (index === mission.answerIndex) button.classList.add('answer-correct');
+  const answerButtons = [...document.querySelectorAll('.answer-button')];
+  answerButtons.forEach(button => { button.disabled = true; });
+
+  let requestId;
+  try {
+    requestId = createAttemptRequestId();
+  } catch (error) {
+    answered = false;
+    answerButtons.forEach(button => { button.disabled = false; });
+    feedback.textContent = error.message || t('pendingSaveFailed');
+    feedback.className = 'feedback feedback-wrong';
+    return;
+  }
+
+  // The server decides correctness; a stable request ID makes network retries safe.
+  let result;
+  try {
+    result = await apiRequest('/api/attempts', {
+      method: 'POST',
+      body: { requestId, missionId: mission.id, selectedIndex, language }
+    });
+  } catch (error) {
+    if (!error.status || error.status >= 500) {
+      try {
+        savePendingAttempt({
+          userId: currentUserId,
+          requestId,
+          missionId: mission.id,
+          selectedIndex,
+          language,
+          sessionId: activeLearningSessionId
+        });
+      } catch (storageError) {
+        answered = false;
+        answerButtons.forEach(button => { button.disabled = false; });
+        feedback.textContent = storageError.message || t('pendingSaveFailed');
+        feedback.className = 'feedback feedback-wrong';
+        return;
+      }
+      sessionPending += 1;
+      feedback.textContent = t('answerSavedPending');
+      feedback.className = 'feedback feedback-pending';
+      advanceAfterAnswer();
+      if (navigator.onLine) syncPendingAttempts();
+      return;
+    }
+    answered = false;
+    answerButtons.forEach(button => { button.disabled = false; });
+    feedback.textContent = t('saveAttemptFailed');
+    feedback.className = 'feedback feedback-wrong';
+    return;
+  }
+
+  answerButtons.forEach((button, index) => {
+    if (index === result.correctIndex) button.classList.add('answer-correct');
     else if (index === selectedIndex) button.classList.add('answer-try');
   });
-  if (correct) {
-    points += 10;
-    sessionScore += 10;
-    sessionCorrect += 1;
-    localStorage.setItem(getUserPointsKey(currentUser), String(points));
-    document.getElementById('studentPoints').textContent = points;
+  recordAttemptResult(result);
+  if (result.correct) {
     feedback.textContent = t('correct');
     feedback.className = 'feedback feedback-correct';
     playSound('correct');
   } else {
-    sessionWrong += 1;
     feedback.textContent = t('tryNext');
     feedback.className = 'feedback feedback-try';
     playSound('try');
   }
-  saveProgress(localize(mission.question), correct);
+  advanceAfterAnswer();
+}
+
+function recordAttemptResult(result) {
+  points = Math.max(points, result.pointsTotal);
+  document.getElementById('studentPoints').textContent = points;
+  if (result.correct) {
+    sessionScore += result.pointsEarned;
+    sessionCorrect += 1;
+  } else {
+    sessionWrong += 1;
+  }
+}
+
+// Apply synced results only to the session that queued them.
+function applySyncedAttemptResult(result, attempt) {
+  if (currentRole !== 'student' || attempt.userId !== currentUserId) return;
+  points = Math.max(points, result.pointsTotal);
+  document.getElementById('studentPoints').textContent = points;
+  if (attempt.sessionId !== activeLearningSessionId) return;
+
+  sessionPending = Math.max(0, sessionPending - 1);
+  if (result.correct) {
+    sessionScore += result.pointsEarned;
+    sessionCorrect += 1;
+  } else {
+    sessionWrong += 1;
+  }
+  if (!document.getElementById('studentSummary').classList.contains('hidden')) {
+    updateStudentSummary();
+  }
+}
+
+function advanceAfterAnswer() {
   currentQuestIndex += 1;
   document.getElementById('missionProgress').style.width = `${(currentQuestIndex / activeQuests.length) * 100}%`;
   document.getElementById('startQuizBtn').textContent = currentQuestIndex >= activeQuests.length ? t('missionComplete') : t('nextQuestion');
@@ -125,17 +239,39 @@ function nextQuestion() {
   else startQuest();
 }
 
+// Session totals are separate from lifetime reports.
 function showStudentSummary() {
-  const percent = Math.round((sessionCorrect / activeQuests.length) * 100);
+  updateStudentSummary();
   document.getElementById('quizBox').classList.add('hidden');
   document.getElementById('studentSummary').classList.remove('hidden');
-  document.getElementById('summaryHeading').textContent = percent === 100 ? t('perfectHeading') : t('goodHeading');
-  document.getElementById('sumMessage').textContent = t('encouragement');
-  document.getElementById('sumScore').textContent = `+${sessionScore} ⭐`;
-  document.getElementById('progressBar').style.width = `${percent}%`;
-  document.getElementById('summaryStats').textContent = t('stats').replace('{correct}', sessionCorrect).replace('{total}', activeQuests.length);
   playSound('complete');
-  if (percent === 100 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) launchConfetti();
+  if (sessionPending === 0 && sessionCorrect === activeQuests.length &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) launchConfetti();
+}
+
+function updateStudentSummary() {
+  const checkedCount = sessionCorrect + sessionWrong;
+  const percent = Math.round((sessionCorrect / activeQuests.length) * 100);
+  const waitingForResults = sessionPending > 0;
+  document.getElementById('summaryHeading').textContent = waitingForResults
+    ? t('pendingHeading')
+    : percent === 100 ? t('perfectHeading') : t('goodHeading');
+  document.getElementById('sumMessage').textContent = waitingForResults
+    ? t('pendingEncouragement')
+    : t('encouragement');
+  document.getElementById('sumScore').textContent = `+${sessionScore} ⭐`;
+  document.getElementById('progressBar').style.width = `${
+    waitingForResults
+      ? Math.round(((checkedCount + sessionPending) / activeQuests.length) * 100)
+      : percent
+  }%`;
+  document.getElementById('summaryStats').textContent = waitingForResults
+    ? t('pendingStats')
+      .replace('{correct}', sessionCorrect)
+      .replace('{checked}', checkedCount)
+      .replace('{pending}', sessionPending)
+      .replace('{total}', activeQuests.length)
+    : t('stats').replace('{correct}', sessionCorrect).replace('{total}', activeQuests.length);
 }
 
 function restartQuests() {
@@ -155,6 +291,7 @@ function backToCategories() {
   activeQuests = [];
 }
 
+// Breaks pause the optional timer.
 function toggleBreak() {
   const panel = document.getElementById('breakPanel');
   const openingBreak = panel.classList.contains('hidden');
@@ -166,20 +303,10 @@ function toggleBreak() {
     gentleTimerPaused = true;
     document.getElementById('gentleTimerStatus').textContent = t('timerPaused');
   } else if (!openingBreak && gentleTimerPaused) {
+    // Resume the timer at its remaining time.
     gentleTimerPaused = false;
     runGentleTimer();
   }
-}
-
-function saveProgress(task, correct) {
-  reports.unshift({
-    student: currentUser,
-    task,
-    status: correct ? 'correct' : 'try',
-    score: correct ? 10 : 0,
-    time: new Date().toISOString()
-  });
-  persist('quest_reports', reports);
 }
 
 function updateStartButton() {

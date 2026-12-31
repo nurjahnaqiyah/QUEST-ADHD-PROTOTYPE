@@ -1,3 +1,4 @@
+// Account permissions are checked by the server before these management routes run.
 function renderUsers() {
   const list = document.getElementById('userList');
   if (!list) return;
@@ -24,69 +25,66 @@ function renderUsers() {
   });
 }
 
-function addUser() {
+async function addUser() {
   if (currentRole !== 'admin') return;
   const username = document.getElementById('newUsername').value.trim();
   const password = document.getElementById('newPassword').value;
   const role = document.getElementById('newRole').value;
-  if (!username || !password) {
+  if (!username || (editingUserId === null && !password)) {
     window.alert(t('invalidAccount'));
     return;
   }
-  const duplicate = users.some((user, index) => user.username.toLowerCase() === username.toLowerCase() && index !== editingUserIndex);
-  if (duplicate) {
-    window.alert(t('duplicateUser'));
-    return;
+  try {
+    // An omitted password on an edit means keep the existing server-side password hash.
+    const body = { username, role };
+    if (password) body.password = password;
+    const path = editingUserId === null ? '/api/users' : `/api/users/${editingUserId}`;
+    const isNewUser = editingUserId === null;
+    const result = await apiRequest(path, {
+      method: isNewUser ? 'POST' : 'PUT',
+      body
+    });
+    if (result.user.id === currentUserId) currentUser = result.user.username;
+    if (isNewUser) users.push(result.user);
+    else users = users.map(account => account.id === result.user.id ? result.user : account);
+    users.sort((left, right) => left.username.localeCompare(right.username));
+    editingUserId = null;
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newPassword').value = '';
+    document.getElementById('newRole').value = 'student';
+    document.getElementById('userFormTitle').textContent = t('addAccount');
+    document.getElementById('saveUserBtn').textContent = t('addAccountButton');
+    renderUsers();
+    applyLanguage();
+    window.alert(t('userSaved'));
+  } catch (error) {
+    window.alert(error.message);
   }
-  if (editingUserIndex === null) users.push({ username, password, role });
-  else {
-    const oldUsername = users[editingUserIndex].username;
-    if (oldUsername === currentUser && role !== currentRole) {
-      window.alert(t('cannotChangeOwnRole'));
-      return;
-    }
-    users[editingUserIndex] = { username, password, role };
-    if (oldUsername !== username) {
-      const oldKey = getUserPointsKey(oldUsername);
-      const pointsValue = localStorage.getItem(oldKey);
-      if (pointsValue !== null) {
-        localStorage.setItem(getUserPointsKey(username), pointsValue);
-        localStorage.removeItem(oldKey);
-      }
-      if (currentUser === oldUsername) currentUser = username;
-    }
-  }
-  persist('quest_users', users);
-  editingUserIndex = null;
-  document.getElementById('newUsername').value = '';
-  document.getElementById('newPassword').value = '';
-  document.getElementById('newRole').value = 'student';
-  document.getElementById('userFormTitle').textContent = t('addAccount');
-  document.getElementById('saveUserBtn').textContent = t('addAccountButton');
-  renderUsers();
-  applyLanguage();
-  window.alert(t('userSaved'));
 }
 
 function editUser(index) {
   if (currentRole !== 'admin') return;
   const user = users[index];
   document.getElementById('newUsername').value = user.username;
-  document.getElementById('newPassword').value = user.password;
+  document.getElementById('newPassword').value = '';
   document.getElementById('newRole').value = user.role;
-  editingUserIndex = index;
+  // Use database IDs because row order can change.
+  editingUserId = user.id;
   document.getElementById('userFormTitle').textContent = `${t('edit')} · ${user.username}`;
   document.getElementById('saveUserBtn').textContent = t('updateAccountButton');
   document.getElementById('newUsername').focus();
 }
 
-function deleteUser(index) {
+async function deleteUser(index) {
   if (currentRole !== 'admin') return;
   const user = users[index];
-  if (users.length <= 1) return window.alert(t('lastAccount'));
   if (user.username === currentUser) return window.alert(t('cannotDeleteSelf'));
   if (!window.confirm(t('confirmDeleteUser'))) return;
-  users.splice(index, 1);
-  persist('quest_users', users);
-  renderUsers();
+  try {
+    await apiRequest(`/api/users/${user.id}`, { method: 'DELETE' });
+    users = users.filter(account => account.id !== user.id);
+    renderUsers();
+  } catch (error) {
+    window.alert(error.message);
+  }
 }

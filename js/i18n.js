@@ -1,12 +1,21 @@
+// Use English as a fallback if a translation key is missing in the selected language.
 function t(key) {
   return translations[language][key] || translations.en[key] || key;
 }
 
 function localize(value) {
+  // Support bilingual starter text and single-language teacher text.
   if (value && typeof value === 'object') return value[language] || value.ms || value.en || '';
   return value || '';
 }
 
+function categoryLabel(name) {
+  // Only built-in keys are translated; teacher-entered names stay exactly as entered.
+  const category = categories.find(item => item.name === name);
+  return category && category.isBuiltIn ? t(name) : name;
+}
+
+// Update labels and the current mission without restarting.
 function applyLanguage() {
   document.documentElement.lang = language;
   document.getElementById('languageSelect').value = language;
@@ -17,14 +26,15 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
     element.placeholder = t(element.dataset.i18nPlaceholder);
   });
-  document.getElementById('statusBadge').textContent = navigator.onLine ? t('online') : t('offline');
+  // Refresh dynamic dashboard text too.
+  updateNetworkStatus();
   document.getElementById('currentUserBadge').textContent = currentUser ? `👤 ${currentUser} · ${t(`role${currentRole[0].toUpperCase()}${currentRole.slice(1)}`)}` : '';
-  if (selectedCategory) document.getElementById('activeCategoryBadge').textContent = t(selectedCategory);
+  if (selectedCategory) document.getElementById('activeCategoryBadge').textContent = categoryLabel(selectedCategory);
   if (!document.getElementById('quizBox').classList.contains('hidden') && !answered) {
     const mission = activeQuests[currentQuestIndex];
     if (mission) {
       document.getElementById('questionText').textContent = localize(mission.question);
-      document.getElementById('activeCategoryBadge').textContent = t(selectedCategory);
+      document.getElementById('activeCategoryBadge').textContent = categoryLabel(selectedCategory);
       document.querySelectorAll('.answer-button').forEach((button, index) => {
         button.textContent = localize(mission.options[index]);
       });
@@ -41,15 +51,24 @@ function applyLanguage() {
   renderQuestList();
   renderReports();
   renderUsers();
+  renderCategoryOptions();
+  renderCategories();
+  refreshPendingSyncStatus();
   updateStartButton();
 }
 
-function updateNetworkStatus() {
+async function updateNetworkStatus() {
   const badge = document.getElementById('statusBadge');
-  badge.textContent = navigator.onLine ? t('online') : t('offline');
-  badge.className = `badge ${navigator.onLine ? 'online' : 'offline'}`;
-}
-
-function getUserPointsKey(username) {
-  return `quest_points_${username}`;
+  let available = false;
+  if (navigator.onLine) {
+    try {
+      // Browser network status alone does not prove the classroom server is reachable.
+      const response = await fetch('/api/health', { cache: 'no-store' });
+      available = response.ok;
+    } catch (error) {
+      available = false;
+    }
+  }
+  badge.textContent = available ? t('online') : t('offline');
+  badge.className = `badge ${available ? 'online' : 'offline'}`;
 }
