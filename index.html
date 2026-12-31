@@ -3,187 +3,269 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eff7ff">
   <title>Quest ADHD - PPDK USM</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>🌟 Quest ADHD</h1>
-    <div style="display:flex; gap:10px; align-items:center;">
+  <header class="app-header">
+    <a class="brand" href="#" aria-label="Quest ADHD home">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span><strong>Quest ADHD</strong><small>LEARN • PLAY • GROW</small></span>
+    </a>
+    <div class="header-tools">
+      <label class="language-control" for="languageSelect">
+        <span aria-hidden="true">🌐</span>
+        <select id="languageSelect" aria-label="Language">
+          <option value="ms">Bahasa Melayu</option>
+          <option value="en">English</option>
+        </select>
+      </label>
       <span id="currentUserBadge" class="badge user-badge hidden"></span>
-      <div id="statusBadge" class="badge online">Online</div>
+      <span id="statusBadge" class="badge online" role="status">● Online</span>
+      <span id="pendingSyncBadge" class="badge pending-sync hidden" role="status"></span>
     </div>
+    <button id="headerLogoutButton" class="btn-small neutral header-logout hidden" type="button" onclick="logout()" data-i18n="logout">Log out</button>
   </header>
 
   <main>
-    <!-- 1. SKRIN LOGIN DENGAN CREDENTIALS (RBAC & SECURITY) -->
-    <section id="loginView" class="card">
-      <h2>Log Masuk Sistem</h2>
-      <p>Masukkan username dan password:</p>
-      <input type="text" id="loginUser" placeholder="Username (cth: student / teacher / admin)">
-      <input type="password" id="loginPass" placeholder="Password (cth: 123)">
-      <button class="btn student" style="width:100%; margin-top:10px;" onclick="login()">Log Masuk</button>
-      <p id="loginError" class="error-text"></p>
-      <div class="hint-box">
-        <small><strong>Akaun Demo:</strong><br>
-        Student: <code>student</code> / <code>123</code> |
-        Teacher: <code>teacher</code> / <code>123</code> |
-        Admin: <code>admin</code> / <code>123</code></small>
-      </div>
+    <!-- The server selects a dashboard after sign-in. -->
+    <section id="loginView" class="card login-card">
+      <div class="welcome-art" aria-hidden="true">🌈</div>
+      <p class="eyebrow" data-i18n="welcomeEyebrow">YOUR LITTLE STEPS MATTER</p>
+      <h1 data-i18n="loginTitle">Welcome to Quest ADHD!</h1>
+      <p class="intro" data-i18n="loginIntro">A happy place to learn, one small mission at a time.</p>
+      <form id="loginForm">
+        <label for="loginUser" data-i18n="username">Username</label>
+        <input type="text" id="loginUser" autocomplete="username" data-i18n-placeholder="usernamePlaceholder" placeholder="Enter your username" required>
+        <label for="loginPass" data-i18n="password">Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="Enter your password" required>
+        <button class="btn student full-width" type="submit" data-i18n="loginButton">Let's go</button>
+      </form>
+      <p id="loginError" class="error-text" role="alert"></p>
+      <details class="demo-details">
+        <summary data-i18n="demoAccounts">Demo accounts</summary>
+        <p><code>student / 123</code> · <code>teacher / 123</code> · <code>admin / 123</code></p>
+        <small data-i18n="demoWarning">Demo only: accounts and progress are stored in this browser.</small>
+      </details>
+      <details class="quality-details">
+        <summary data-i18n="qualityEvidenceTitle">How this prototype demonstrates quality</summary>
+        <ul>
+          <li><strong data-i18n="qualityUsabilityTitle">Usability & accessibility:</strong> <span data-i18n="qualityUsability">Self-paced short missions, large touch choices, read-aloud prompts and reduced-motion support.</span></li>
+          <li><strong data-i18n="qualityReliabilityTitle">Data reliability:</strong> <span data-i18n="qualityReliability">A shared SQLite database stores attempts and points for connected classroom devices.</span></li>
+          <li><strong data-i18n="qualityPerformanceTitle">Performance:</strong> <span data-i18n="qualityPerformance">The local API saves attempts and point updates in one transaction.</span></li>
+          <li><strong data-i18n="qualityModifiabilityTitle">Modifiability:</strong> <span data-i18n="qualityModifiability">Teachers can add and edit data-driven missions from the dashboard.</span></li>
+          <li><strong data-i18n="qualitySecurityTitle">Prototype security:</strong> <span data-i18n="qualitySecurity">Passwords are hashed and API permissions are checked on the server.</span></li>
+        </ul>
+      </details>
     </section>
 
-    <!-- 2. DASHBOARD PELAJAR (KATEGORI + KUIZ + AUDIO + SUMMARY) -->
+    <!-- Students choose a path, answer missions, and review progress. -->
     <section id="studentView" class="card hidden">
-      <div class="top-bar">
-        <h2>Misi Belajar Anda</h2>
-        <button class="btn-small" onclick="logout()">Log Keluar</button>
-      </div>
-      <div class="points-box">⭐ Mata Ganjaran: <span id="studentPoints">0</span></div>
-
-      <!-- PILIHAN KATEGORI PEMBELAJARAN -->
-      <div id="categoryView">
-        <h3>Pilih Bahagian Pembelajaran:</h3>
-        <div class="category-grid">
-          <button class="cat-card cat-math" onclick="selectCategory('Matematik')">
-            <span class="cat-icon">🔢</span>
-            <span>Matematik</span>
-          </button>
-          <button class="cat-card cat-bm" onclick="selectCategory('Bahasa Melayu')">
-            <span class="cat-icon">🔤</span>
-            <span>Bahasa Melayu</span>
-          </button>
-          <button class="cat-card cat-focus" onclick="selectCategory('Fokus & Logik')">
-            <span class="cat-icon">🎯</span>
-            <span>Fokus & Logik</span>
-          </button>
+      <div class="dashboard-heading">
+        <div>
+          <p class="eyebrow" data-i18n="studentEyebrow">READY FOR A LITTLE ADVENTURE?</p>
+          <h1 data-i18n="studentTitle">Your learning garden</h1>
         </div>
       </div>
+      <div class="student-stats">
+        <div class="points-box"><span aria-hidden="true">⭐</span> <span data-i18n="stars">My stars</span><strong id="studentPoints">0</strong></div>
+        <p class="gentle-note" data-i18n="selfPaced">No rush. Take each mission at your own pace.</p>
+      </div>
+      <div id="categoryView">
+        <label class="timer-option">
+          <input id="gentleTimerToggle" type="checkbox">
+          <span data-i18n="gentleTimer">Optional gentle 60-second timer. You can continue after it ends.</span>
+        </label>
+        <div class="section-heading path-heading">
+          <h2 class="section-title" data-i18n="choosePath">Choose a learning path</h2>
+          <button class="btn-small neutral" type="button" onclick="refreshStudentContent()" data-i18n="refreshQuestions">Refresh questions</button>
+        </div>
+        <div id="categoryList" class="category-grid"></div>
+      </div>
 
-      <!-- KOTAK KUIZ -->
-      <div id="quizBox" class="hidden">
-        <div class="top-bar" style="margin-bottom:10px;">
-          <button class="btn-small" style="background:#64748b;" onclick="backToCategories()">← Tukar Bahagian</button>
+      <div id="lessonSetView" class="hidden">
+        <div class="mission-top">
+          <button class="text-button" type="button" onclick="backToCategories()">← <span data-i18n="allPaths">All paths</span></button>
+          <button class="btn-small neutral" type="button" onclick="refreshStudentContent()" data-i18n="refreshQuestions">Refresh questions</button>
+        </div>
+        <h2 id="lessonSetsTitle" class="section-title"></h2>
+        <p class="gentle-note lesson-set-note" data-i18n="lessonSetProgressNote">Questions answered correctly are skipped. Incorrect answers stay available to practise.</p>
+        <div id="reviewModeControls" class="review-mode-controls hidden">
+          <button id="reviewModeToggle" class="btn-small neutral" type="button" onclick="toggleReviewMode()" aria-pressed="false"></button>
+          <p id="reviewModeNote" class="gentle-note hidden" role="status" aria-live="polite"></p>
+        </div>
+        <div id="lessonSetList" class="category-grid"></div>
+      </div>
+
+      <section id="quizBox" class="mission-card hidden" aria-live="polite">
+        <div class="mission-top">
+          <button class="text-button" type="button" onclick="backToLessonSets()">← <span data-i18n="allLessonSets">All lesson sets</span></button>
           <span id="activeCategoryBadge" class="student-summary-badge"></span>
         </div>
-        <div class="timer-box">⏱️ Masa Tinggal: <span id="timerText">30</span> saat</div>
-        <h3 id="questionText">Tekan Mula untuk jawab misi!</h3>
-        <div id="optionsBox" class="btn-group"></div>
-        <button id="startQuizBtn" class="btn primary" onclick="startQuest()">Mula Misi</button>
-      </div>
-
-      <p id="feedbackText" class="feedback"></p>
-      <!-- SUMMARY PRESTASI PELAJAR (DENGAN CONFETTI & ANIMASI) -->
-      <div id="studentSummary" class="summary-card hidden">
-        <!-- Mata Sesi Menonjol di Atas -->
-        <div class="session-points-hero">
-          <span class="hero-label">MATA SESI INI</span>
-          <span id="sumScore" class="hero-points">⭐ +0</span>
+        <p id="gentleTimerStatus" class="timer-status hidden" role="status"></p>
+        <div class="mission-progress">
+          <span id="missionStep"></span>
+          <div class="progress-track"><div id="missionProgress" class="progress-fill"></div></div>
         </div>
-
-        <div id="summaryIcon" class="trophy-badge">🏆</div>
-        <h3 id="summaryHeading" class="summary-title">Ringkasan Prestasi Anda!</h3>
-
-        <div class="progress-wrapper">
-          <div id="progressBar" class="progress-bar">0%</div>
+        <div id="missionPrompt" class="mission-prompt">
+          <span class="prompt-icon" aria-hidden="true">✨</span>
+          <h2 id="questionText" tabindex="-1"></h2>
         </div>
-
-        <div class="summary-grid">
-          <div class="summary-item box-blue">
-            <span class="sum-icon">📝</span>
-            <span class="sum-label">Jumlah Soalan</span>
-            <span id="sumTotal" class="sum-value">0</span>
-          </div>
-          <div class="summary-item box-green">
-            <span class="sum-icon">✅</span>
-            <span class="sum-label">Betul</span>
-            <span id="sumCorrect" class="sum-value">0</span>
-          </div>
-          <div class="summary-item box-red" style="grid-column: span 2;">
-            <span class="sum-icon">❌</span>
-            <span class="sum-label">Salah / Masa Tamat</span>
-            <span id="sumWrong" class="sum-value">0</span>
-          </div>
+        <div class="mission-tools">
+          <button id="speakButton" class="tool-button" type="button" onclick="speakQuestion()">🔊 <span data-i18n="hearQuestion">Hear it</span></button>
+          <button id="breakButton" class="tool-button" type="button" onclick="toggleBreak()">🌿 <span data-i18n="takeBreak">Take a little break</span></button>
         </div>
+        <div id="breakPanel" class="break-panel hidden" role="status">
+          <span aria-hidden="true">🌬️</span>
+          <p data-i18n="breathePrompt">Breathe in slowly… and let it out.</p>
+          <button class="text-button" type="button" onclick="toggleBreak()" data-i18n="backToMission">Back to my mission</button>
+        </div>
+        <div id="optionsBox" class="answer-grid"></div>
+        <p id="feedbackText" class="feedback" role="status" aria-live="assertive"></p>
+        <button id="startQuizBtn" class="btn primary full-width" type="button" data-i18n="startMission">Start mission</button>
+      </section>
 
+      <section id="studentSummary" class="summary-card hidden" aria-live="polite">
+        <div class="summary-sparkle" aria-hidden="true">🌟</div>
+        <p class="eyebrow" data-i18n="missionComplete">MISSION COMPLETE</p>
+        <h2 id="summaryHeading" class="summary-title"></h2>
         <p id="sumMessage" class="summary-message"></p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn primary" style="flex:1;" onclick="restartQuests()">🔄 Ulang Bahagian Ini</button>
-          <button class="btn student" style="flex:1; margin-top:10px;" onclick="backToCategories()">📚 Pilih Bahagian Lain</button>
+        <div class="summary-score"><span data-i18n="starsThisMission">Stars earned this mission</span><strong id="sumScore">+0 ⭐</strong></div>
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <p id="summaryStats" class="summary-stats"></p>
+        <div class="summary-actions">
+          <button id="retryMissedButton" class="btn primary" type="button" onclick="retryMissedQuestions()">🔁 <span data-i18n="retryMissedQuestions">Retry missed questions</span></button>
+          <button class="btn secondary" type="button" onclick="backToLessonSets()">📚 <span data-i18n="chooseAnotherLessonSet">Choose another lesson set</span></button>
+          <button class="btn secondary" type="button" onclick="backToCategories()">🗺️ <span data-i18n="chooseAnother">Choose another path</span></button>
         </div>
-      </div>
-
+      </section>
     </section>
 
-    <!-- 3. DASHBOARD GURU (CIPTA, EDIT/PADAM, LAPORAN IKUT PELAJAR & PRINT PDF) -->
+    <!-- Teachers manage missions and view student progress. -->
     <section id="teacherView" class="card hidden">
-      <div class="top-bar">
-        <h2>Dashboard Guru</h2>
-        <button class="btn-small" onclick="logout()">Log Keluar</button>
+      <div class="dashboard-heading">
+        <div><p class="eyebrow" data-i18n="teacherEyebrow">GUIDE & CELEBRATE PROGRESS</p><h1 data-i18n="teacherTitle">Teacher dashboard</h1></div>
       </div>
-
       <div class="sub-card">
-        <h3>Cipta / Edit Misi</h3>
-        <label for="newTaskCategory"><strong>Kategori:</strong></label>
-        <select id="newTaskCategory">
-          <option value="Matematik">Matematik</option>
-          <option value="Bahasa Melayu">Bahasa Melayu</option>
-          <option value="Fokus & Logik">Fokus & Logik</option>
-        </select>
-        <input type="text" id="newTaskName" placeholder="Soalan (cth: Berapakah 3 + 2?)">
-        <input type="text" id="optA" placeholder="Pilihan A (cth: 4)">
-        <input type="text" id="optB" placeholder="Pilihan B (cth: 5)">
-        <input type="text" id="optC" placeholder="Pilihan C (cth: 6)">
-        <label for="correctOpt"><strong>Jawapan Betul:</strong></label>
-        <select id="correctOpt">
-          <option value="A">Pilihan A</option>
-          <option value="B">Pilihan B</option>
-          <option value="C">Pilihan C</option>
-        </select>
-        <label for="newTaskTimer"><strong>Masa (saat):</strong></label>
-        <input type="number" id="newTaskTimer" value="30" min="10" max="120">
-        <button id="saveTaskBtn" class="btn primary" onclick="createTask()">Simpan & Hantar</button>
-      </div>
-
-      <div class="sub-card">
-        <h3>Senarai Misi Sedia Ada (Edit / Padam)</h3>
-        <ul id="questManageList"></ul>
-      </div>
-
-      <div class="sub-card" id="reportSection">
-        <div class="top-bar">
-          <h3>Laporan Prestasi Pelajar</h3>
-          <button class="btn-print" onclick="exportReportPDF()">🖨️ Export / Print PDF</button>
+        <h2 data-i18n="createMission">Create or edit a mission</h2>
+        <label for="newTaskCategory" data-i18n="category">Learning path</label>
+        <select id="newTaskCategory"></select>
+        <label for="newTaskLessonSet" data-i18n="lessonSetLabel">Lesson or session set</label>
+        <select id="newTaskLessonSet" required></select>
+        <label for="newTaskName" data-i18n="questionLabel">Question</label>
+        <input id="newTaskName" type="text" data-i18n-placeholder="questionPlaceholder" placeholder="Write a short, clear question">
+        <div class="form-grid">
+          <div><label for="optA" data-i18n="optionA">Answer A</label><input id="optA" type="text"></div>
+          <div><label for="optB" data-i18n="optionB">Answer B</label><input id="optB" type="text"></div>
+          <div><label for="optC" data-i18n="optionC">Answer C</label><input id="optC" type="text"></div>
         </div>
+        <label for="correctOpt" data-i18n="correctAnswer">Correct answer</label>
+        <select id="correctOpt"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+        <button id="saveTaskBtn" class="btn primary full-width" type="button" onclick="createTask()" data-i18n="saveMission">Save mission</button>
+      </div>
+      <div class="sub-card">
+        <h2 data-i18n="existingMissions">Your missions</h2>
+        <ul id="questManageList" class="manage-list"></ul>
+      </div>
+      <div class="sub-card" id="reportSection">
+        <div class="section-heading"><h2 data-i18n="progressReports">Learning progress</h2><button class="btn-small neutral" type="button" onclick="exportReportPDF()">🖨️ <span data-i18n="printReport">Print report</span></button></div>
         <div id="reportList"></div>
       </div>
     </section>
 
-    <!-- 4. DASHBOARD ADMIN (URUS, EDIT & PADAM AKAUN) -->
+    <!-- Admins manage classroom accounts. -->
     <section id="adminView" class="card hidden">
-      <div class="top-bar">
-        <h2>Dashboard Admin</h2>
-        <button class="btn-small" onclick="logout()">Log Keluar</button>
+      <div class="dashboard-heading">
+        <div><p class="eyebrow" data-i18n="adminEyebrow">ACCOUNT ACCESS</p><h1 data-i18n="adminTitle">Admin dashboard</h1></div>
       </div>
-
       <div class="sub-card">
-        <h3 id="userFormTitle">Tambah Akaun Pengguna Baharu</h3>
-        <input type="text" id="newUsername" placeholder="Username baharu (cth: ali)">
-        <input type="text" id="newPassword" placeholder="Password (cth: 123)">
-        <select id="newRole">
-          <option value="student">Student</option>
-          <option value="teacher">Teacher</option>
-          <option value="admin">Admin</option>
-        </select>
-        <button id="saveUserBtn" class="btn admin" style="width:100%; margin-top:8px;" onclick="addUser()">+ Tambah Akaun</button>
+        <h2 id="userFormTitle" data-i18n="addAccount">Add a new account</h2>
+        <label for="newUsername" data-i18n="username">Username</label><input id="newUsername" type="text" autocomplete="off">
+        <label for="newPassword" data-i18n="password">Password</label><input id="newPassword" type="password" autocomplete="new-password">
+        <small class="field-note" data-i18n="accountPasswordHint">A password is required for new accounts. Leave blank when editing to keep the current password.</small>
+        <label for="newRole" data-i18n="role">Role</label>
+        <select id="newRole"><option value="student" data-i18n="studentRole">Student</option><option value="teacher" data-i18n="teacherRole">Teacher</option><option value="admin" data-i18n="adminRole">Admin</option></select>
+        <button id="saveUserBtn" class="btn secondary full-width" type="button" onclick="addUser()" data-i18n="addAccountButton">+ Add account</button>
       </div>
-
       <div class="sub-card">
-        <h3>Senarai Akaun Pengguna (RBAC)</h3>
-        <ul id="userList"></ul>
+        <h2 data-i18n="accounts">Accounts</h2>
+        <ul id="userList" class="manage-list"></ul>
+        <p class="privacy-note" data-i18n="localDemoNote">Passwords are hashed in the SQLite database on the server computer. Use the classroom network and demo accounts only.</p>
       </div>
     </section>
   </main>
-
+  <!-- The final path option opens this category dialog. -->
+  <dialog id="categoryDialog" class="category-dialog" aria-labelledby="categoryDialogTitle">
+    <h2 id="categoryDialogTitle" data-i18n="newCategoryLabel">New category name</h2>
+    <p id="categoryNameHint" data-i18n="categoryNameHint">Students see it as a path after a mission is added. The name stays as entered.</p>
+    <form id="categoryForm">
+      <label for="newCategoryName" data-i18n="newCategoryLabel">New category name</label>
+      <input id="newCategoryName" type="text" maxlength="40" data-i18n-placeholder="categoryNamePlaceholder" placeholder="Example: Life skills" required>
+      <p id="categoryDialogError" class="error-text" role="alert"></p>
+      <div class="category-dialog-actions">
+        <button class="btn-small neutral" type="button" onclick="closeCategoryDialog()" data-i18n="cancelCategory">Cancel</button>
+        <button class="btn secondary" type="submit" data-i18n="addCategory">Add category</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="lessonSetDialog" class="category-dialog" aria-labelledby="lessonSetDialogTitle">
+    <h2 id="lessonSetDialogTitle" data-i18n="newLessonSetTitle">New lesson or session set</h2>
+    <p data-i18n="newLessonSetHint">Give this question set a short name, such as Week 2 or Fractions practice.</p>
+    <form id="lessonSetForm">
+      <label for="newLessonSetName" data-i18n="lessonSetName">Set name</label>
+      <input id="newLessonSetName" type="text" maxlength="40" data-i18n-placeholder="lessonSetPlaceholder" placeholder="Example: Week 2" required>
+      <p id="lessonSetDialogError" class="error-text" role="alert"></p>
+      <div class="category-dialog-actions">
+        <button class="btn-small neutral" type="button" onclick="closeLessonSetDialog()" data-i18n="cancelCategory">Cancel</button>
+        <button class="btn secondary" type="submit" data-i18n="addLessonSet">Add set</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Show voice setup only when the requested voice is unavailable. -->
+  <dialog id="speechHelpDialog" class="speech-help-dialog" aria-labelledby="speechHelpTitle">
+    <h2 id="speechHelpTitle" data-i18n="voiceHelpTitle">Install a Malay speech voice</h2>
+    <p data-i18n="noMalayVoice">A Malay speech voice is not available on this device.</p>
+    <p data-i18n="voiceHelpIntro">Quest ADHD uses a speech voice installed on your device. Follow the steps for your device.</p>
+    <h3 data-i18n="windowsGuideTitle">Windows 10/11</h3>
+    <ol>
+      <li data-i18n="windowsVoiceStep1">Press Windows + I to open Settings.</li>
+      <li data-i18n="windowsVoiceStep2">Go to Time &amp; language &gt; Language &amp; region &gt; Add a language.</li>
+      <li data-i18n="windowsVoiceStep3">Search for Malay (Malaysia), choose Next, then review Language features.</li>
+      <li data-i18n="windowsVoiceStep4">If Text-to-speech is offered, select it and install. Not every language includes this feature.</li>
+      <li data-i18n="windowsVoiceStep5">Open Time &amp; language &gt; Speech and select Malay if available. Restart your browser.</li>
+    </ol>
+    <h3 data-i18n="androidGuideTitle">Android tablets</h3>
+    <ol>
+      <li data-i18n="androidVoiceStep1">Open Settings &gt; Accessibility &gt; Text-to-speech output.</li>
+      <li data-i18n="androidVoiceStep2">Choose your speech engine, then select Install voice data.</li>
+      <li data-i18n="androidVoiceStep3">Install Malay if it is listed, then restart your browser.</li>
+    </ol>
+    <h3 data-i18n="appleGuideTitle">iPhone and iPad</h3>
+    <ol>
+      <li data-i18n="appleVoiceStep1">Open Settings &gt; Accessibility &gt; Spoken Content &gt; Voices.</li>
+      <li data-i18n="appleVoiceStep2">Choose Malay if it is listed and download a voice. Availability depends on your iOS/iPadOS version.</li>
+      <li data-i18n="appleVoiceStep3">Return to Quest ADHD and tap Hear it again. If it is still unavailable, close and reopen your browser.</li>
+    </ol>
+    <p class="voice-guide-note" data-i18n="voiceHelpAvailability">If Malay is not listed, that speech engine does not provide a Malay voice. Try another installed speech engine or device.</p>
+    <p class="voice-help-links">
+      <a href="https://support.microsoft.com/en-gb/education/learning-accelerators/download-languages-and-voices-for-immersive-reader-read-mode-and-read-aloud" target="_blank" rel="noopener noreferrer" data-i18n="microsoftVoiceHelp">Microsoft language and voice help</a>
+      <a href="https://support.google.com/accessibility/android/answer/6006983?hl=en" target="_blank" rel="noopener noreferrer" data-i18n="androidVoiceHelp">Android text-to-speech help</a>
+    </p>
+    <button class="btn secondary full-width" type="button" onclick="closeSpeechHelp()" data-i18n="closeVoiceGuide">Close guide</button>
+  </dialog>
+  <footer><span data-i18n="footerNote">Made for small steps and bright minds.</span> <span aria-hidden="true">💛</span></footer>
+  <!-- Load shared modules before app startup. -->
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/offline.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/student.js"></script>
+  <script src="js/teacher.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
