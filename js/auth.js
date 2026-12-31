@@ -105,8 +105,9 @@ async function logout() {
   currentRole = null;
   currentUser = null;
   currentUserId = null;
-  setPendingSyncStatus(0);
   selectedCategory = null;
+  selectedLessonSet = null;
+  setPendingSyncStatus(0);
   document.getElementById('breakPanel').classList.add('hidden');
   document.getElementById('loginUser').focus();
   if (requestError) window.alert(requestError.message);

@@ -29,12 +29,19 @@ function applyLanguage() {
   // Refresh dynamic dashboard text too.
   updateNetworkStatus();
   document.getElementById('currentUserBadge').textContent = currentUser ? `👤 ${currentUser} · ${t(`role${currentRole[0].toUpperCase()}${currentRole.slice(1)}`)}` : '';
-  if (selectedCategory) document.getElementById('activeCategoryBadge').textContent = categoryLabel(selectedCategory);
+  const selectedPath = selectedCategory
+    ? selectedLessonSet
+      ? `${categoryLabel(selectedCategory)} · ${selectedLessonSet}`
+      : categoryLabel(selectedCategory)
+    : '';
+  if (selectedCategory) {
+    document.getElementById('activeCategoryBadge').textContent = selectedPath;
+  }
   if (!document.getElementById('quizBox').classList.contains('hidden') && !answered) {
     const mission = activeQuests[currentQuestIndex];
     if (mission) {
       document.getElementById('questionText').textContent = localize(mission.question);
-      document.getElementById('activeCategoryBadge').textContent = categoryLabel(selectedCategory);
+      document.getElementById('activeCategoryBadge').textContent = selectedPath;
       document.querySelectorAll('.answer-button').forEach((button, index) => {
         button.textContent = localize(mission.options[index]);
       });
@@ -48,11 +55,15 @@ function applyLanguage() {
         ? t('timerGentleEnded')
         : t('timerRemaining').replace('{seconds}', gentleTimeLeft);
   }
+  if (!document.getElementById('studentSummary').classList.contains('hidden')) {
+    updateStudentSummary();
+  }
   renderQuestList();
   renderReports();
   renderUsers();
   renderCategoryOptions();
   renderCategories();
+  renderLessonSets();
   refreshPendingSyncStatus();
   updateStartButton();
 }

@@ -59,6 +59,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .online { color: #347b5d; background: #e3f5e9; }
 .offline { color: #8b6722; background: #fff2d4; }
 .user-badge { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #386ba9; background: #eaf2ff; }
+.user-badge:empty { display: none; }
 .header-logout { flex: 0 0 auto; border: 1px solid var(--border); background: #fff; color: #55728e; }
 .header-logout:hover { background: #f3f7fa; }
 /* Common card and sign-in styles. */
@@ -116,6 +117,8 @@ input, select {
 .timer-option { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 19px; padding: 13px 15px; border: 1px solid #e5edf3; border-radius: 14px; background: #fbfdff; color: #667b8d; line-height: 1.45; cursor: pointer; }
 .timer-option input { width: 19px; min-width: 19px; height: 19px; min-height: 19px; margin: 1px 0 0; accent-color: #5488c7; }
 .section-title { margin-bottom: 15px; font-size: 21px; color: #4a6680; }
+.path-heading { margin-bottom: 15px; }
+.path-heading .section-title { margin: 0; }
 .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
 .cat-card {
   min-height: 185px; padding: 22px 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -129,6 +132,13 @@ input, select {
 .cat-words { background: #edf8f1; border-color: #d9f0e0; }
 .cat-focus { background: #f5f0ff; border-color: #e8ddff; }
 .cat-custom { background: #fff3e8; border-color: #f6dfc6; }
+.lesson-set-note { margin-bottom: 18px; line-height: 1.5; }
+.review-mode-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; margin: -6px 0 16px; }
+.review-mode-controls .gentle-note { margin: 0; line-height: 1.5; }
+.lesson-set-card { min-height: 150px; }
+.lesson-set-card:disabled { cursor: default; opacity: 0.78; }
+.lesson-set-card:disabled:hover { transform: none; box-shadow: none; }
+.lesson-set-complete { background: #f1f7f3; border-color: #dcebe0; }
 /* Mission progress, answer choices, and learner feedback. */
 .mission-card { margin-top: 20px; padding: clamp(18px, 4vw, 34px); border-radius: 24px; background: #f8fbfe; border: 1px solid #e8f0f6; }
 .mission-top, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -170,7 +180,7 @@ input, select {
 .sub-card { margin-top: 18px; padding: 21px; border: 1px solid #e7eef4; border-radius: 18px; background: #fbfdff; text-align: left; }
 .sub-card h2 { margin-bottom: 13px; color: #4b6b88; font-size: 19px; }
 .sub-card label { margin-top: 13px; }
-.field-note { display: block; margin: -6px 0 10px; color: #718399; font-size: 12px; line-height: 1.5; }
+.field-note { display: block; margin: 6px 0 12px; color: #718399; font-size: 12px; line-height: 1.5; }
 .category-dialog { width: min(92vw, 480px); padding: clamp(20px, 5vw, 28px); border: 1px solid #e2ebf2; border-radius: 20px; color: var(--ink); box-shadow: 0 20px 60px rgba(27, 48, 68, 0.24); }
 .category-dialog::backdrop { background: rgba(31, 48, 65, 0.48); }
 .category-dialog h2 { margin: 0 0 10px; color: #365f8e; }
@@ -183,6 +193,7 @@ input, select {
 .manage-list li:last-child { border-bottom: 0; }
 .manage-list li > strong { overflow-wrap: anywhere; }
 .manage-list li.mission-category-heading { display: block; margin-top: 8px; padding: 10px; border: 0; border-radius: 10px; background: #eef5fb; color: #496b8a; font-weight: 900; }
+.manage-list li.mission-set-heading { display: block; padding: 9px 12px; border: 0; color: #657d92; font-size: 13px; font-weight: 900; }
 .list-actions { display: flex; gap: 7px; flex-shrink: 0; }
 .empty-note { padding: 15px; color: var(--muted); text-align: center; }
 /* Per-student report cards and their expandable attempt tables. */
@@ -215,8 +226,24 @@ footer { padding: 20px; color: #8495a5; text-align: center; font-size: 13px; }
 @keyframes fall { to { transform: translateY(105vh) rotate(520deg); opacity: 0; } }
 /* Stack touch targets and tables on narrow classroom screens. */
 @media (max-width: 700px) {
-  .app-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 12px 16px; }
-  .header-tools { width: 100%; justify-content: flex-start; gap: 7px; }
+  .app-header {
+    min-height: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: clamp(6px, 2vw, 10px) clamp(10px, 4vw, 16px);
+  }
+  .brand { gap: 8px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 12px; font-size: 21px; }
+  .brand strong { font-size: clamp(16px, 4.5vw, 18px); }
+  .brand small { margin-top: 3px; font-size: 8px; letter-spacing: 1px; }
+  .brand { order: 0; }
+  .header-tools { order: 2; width: 100%; flex: 1 1 100%; justify-content: flex-start; gap: 5px; }
+  .language-control { min-height: 34px; margin: 0; gap: 5px; padding: 4px 7px; }
+  .language-control select { min-height: 0; max-width: clamp(100px, 32vw, 125px); padding: 0; font-size: 12px; }
+  .badge { padding: 5px 8px; font-size: 11px; }
+  .user-badge { min-width: 80px; max-width: 110px; }
+  .header-logout { order: 1; min-height: 32px; margin-left: auto; padding: 6px 9px; font-size: 12px; }
   main { width: min(100% - 20px, 600px); margin-top: 18px; }
   .category-grid { grid-template-columns: 1fr; }
   .cat-card { min-height: 120px; flex-direction: row; justify-content: flex-start; text-align: left; }

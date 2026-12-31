@@ -1,11 +1,121 @@
-// A learning path is a short sequence of missions filtered from the shared quest list.
-function selectCategory(category) {
-  const missions = quests.filter(quest => quest.category === category);
-  if (!missions.length) {
+// Refresh the shared bank so newly added lesson sets appear during class.
+async function refreshStudentContent() {
+  if (currentRole !== 'student') return false;
+  try {
+    const [missionResult, categoryResult] = await Promise.all([
+      apiRequest('/api/missions'),
+      apiRequest('/api/categories')
+    ]);
+    quests = missionResult.missions;
+    categories = categoryResult.categories;
+    renderCategories();
+    if (selectedCategory && !document.getElementById('lessonSetView').classList.contains('hidden')) {
+      renderLessonSets();
+    }
+    return true;
+  } catch (error) {
+    window.alert(error.message);
+    return false;
+  }
+}
+
+// Choosing a path opens its available lesson and session sets.
+async function selectCategory(category) {
+  if (!await refreshStudentContent()) return;
+  if (!quests.some(quest => quest.category === category)) {
     window.alert(t('noQuestions'));
     return;
   }
   selectedCategory = category;
+  selectedLessonSet = null;
+  reviewMode = false;
+  renderLessonSets();
+  document.getElementById('categoryView').classList.add('hidden');
+  document.getElementById('lessonSetView').classList.remove('hidden');
+  document.getElementById('studentSummary').classList.add('hidden');
+  document.getElementById('quizBox').classList.add('hidden');
+}
+
+function renderLessonSets() {
+  const container = document.getElementById('lessonSetList');
+  const title = document.getElementById('lessonSetsTitle');
+  if (!container || !selectedCategory) return;
+  title.textContent = `${t('lessonSetsFor')} ${categoryLabel(selectedCategory)}`;
+  container.replaceChildren();
+
+  const reviewControls = document.getElementById('reviewModeControls');
+  const reviewButton = document.getElementById('reviewModeToggle');
+  const reviewNote = document.getElementById('reviewModeNote');
+  const completedCount = quests.filter(mission =>
+    mission.category === selectedCategory && mission.completed
+  ).length;
+  reviewControls.classList.toggle('hidden', completedCount === 0);
+  reviewButton.textContent = `🔁 ${t(reviewMode ? 'returnToUnanswered' : 'reviewCompletedQuestions')}`;
+  reviewButton.setAttribute('aria-pressed', String(reviewMode));
+  reviewNote.textContent = t('reviewModeNote');
+  reviewNote.classList.toggle('hidden', !reviewMode);
+
+  const sets = new Map();
+  quests.filter(mission => mission.category === selectedCategory).forEach(mission => {
+    const name = mission.lessonSet || 'Lesson 1';
+    if (!sets.has(name)) sets.set(name, []);
+    sets.get(name).push(mission);
+  });
+  if (!sets.size) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-note';
+    empty.textContent = t('noLessonSets');
+    container.appendChild(empty);
+    return;
+  }
+
+  sets.forEach((missions, lessonSet) => {
+    const remaining = missions.filter(mission => !mission.completed);
+    const completed = missions.filter(mission => mission.completed);
+    if (reviewMode && !completed.length) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cat-card cat-custom lesson-set-card';
+    button.dataset.lessonSet = lessonSet;
+    button.disabled = !reviewMode && remaining.length === 0;
+    if (button.disabled) button.classList.add('lesson-set-complete');
+
+    const icon = document.createElement('span');
+    icon.className = 'cat-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = reviewMode ? '🔁' : button.disabled ? '✅' : '📚';
+    const name = document.createElement('strong');
+    name.textContent = lessonSet;
+    const progress = document.createElement('small');
+    progress.textContent = reviewMode
+      ? t('reviewQuestionCount').replace('{count}', completed.length)
+      : button.disabled
+        ? t('lessonSetComplete')
+        : t('lessonSetProgress')
+          .replace('{remaining}', remaining.length)
+          .replace('{total}', missions.length);
+    button.append(icon, name, progress);
+    container.appendChild(button);
+  });
+}
+
+function toggleReviewMode() {
+  reviewMode = !reviewMode;
+  renderLessonSets();
+}
+
+function selectLessonSet(lessonSet) {
+  const missions = quests.filter(quest =>
+    quest.category === selectedCategory && quest.lessonSet === lessonSet &&
+    (reviewMode ? quest.completed : !quest.completed)
+  );
+  if (!missions.length) {
+    renderLessonSets();
+    return;
+  }
+
+  selectedLessonSet = lessonSet;
   activeQuests = missions;
   currentQuestIndex = 0;
   sessionCorrect = 0;
@@ -15,9 +125,10 @@ function selectCategory(category) {
   activeLearningSessionId = createAttemptRequestId();
   answered = false;
   document.getElementById('categoryView').classList.add('hidden');
+  document.getElementById('lessonSetView').classList.add('hidden');
   document.getElementById('studentSummary').classList.add('hidden');
   document.getElementById('quizBox').classList.remove('hidden');
-  document.getElementById('activeCategoryBadge').textContent = categoryLabel(category);
+  document.getElementById('activeCategoryBadge').textContent = `${categoryLabel(selectedCategory)} · ${lessonSet}`;
   document.getElementById('feedbackText').textContent = '';
   document.getElementById('breakPanel').classList.add('hidden');
   renderQuestion();
@@ -183,6 +294,7 @@ async function checkAnswer(selectedIndex) {
     if (index === result.correctIndex) button.classList.add('answer-correct');
     else if (index === selectedIndex) button.classList.add('answer-try');
   });
+  if (result.correct) mission.completed = true;
   recordAttemptResult(result);
   if (result.correct) {
     feedback.textContent = t('correct');
@@ -210,6 +322,11 @@ function recordAttemptResult(result) {
 // Apply synced results only to the session that queued them.
 function applySyncedAttemptResult(result, attempt) {
   if (currentRole !== 'student' || attempt.userId !== currentUserId) return;
+  if (result.correct) {
+    const mission = quests.find(saved => saved.id === attempt.missionId);
+    if (mission) mission.completed = true;
+    if (!document.getElementById('lessonSetView').classList.contains('hidden')) renderLessonSets();
+  }
   points = Math.max(points, result.pointsTotal);
   document.getElementById('studentPoints').textContent = points;
   if (attempt.sessionId !== activeLearningSessionId) return;
@@ -222,6 +339,7 @@ function applySyncedAttemptResult(result, attempt) {
     sessionWrong += 1;
   }
   if (!document.getElementById('studentSummary').classList.contains('hidden')) {
+    updateRetryMissedButton();
     updateStudentSummary();
   }
 }
@@ -241,12 +359,20 @@ function nextQuestion() {
 
 // Session totals are separate from lifetime reports.
 function showStudentSummary() {
+  updateRetryMissedButton();
   updateStudentSummary();
   document.getElementById('quizBox').classList.add('hidden');
   document.getElementById('studentSummary').classList.remove('hidden');
   playSound('complete');
   if (sessionPending === 0 && sessionCorrect === activeQuests.length &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) launchConfetti();
+}
+
+function updateRetryMissedButton() {
+  document.getElementById('retryMissedButton').classList.toggle(
+    'hidden',
+    reviewMode || sessionWrong === 0 || sessionPending > 0
+  );
 }
 
 function updateStudentSummary() {
@@ -274,8 +400,9 @@ function updateStudentSummary() {
     : t('stats').replace('{correct}', sessionCorrect).replace('{total}', activeQuests.length);
 }
 
-function restartQuests() {
-  if (selectedCategory) selectCategory(selectedCategory);
+function retryMissedQuestions() {
+  if (selectedCategory && selectedLessonSet) selectLessonSet(selectedLessonSet);
+  else backToCategories();
 }
 
 function backToCategories() {
@@ -283,12 +410,30 @@ function backToCategories() {
   gentleTimerInterval = null;
   gentleTimerPaused = false;
   document.getElementById('quizBox').classList.add('hidden');
+  document.getElementById('lessonSetView').classList.add('hidden');
   document.getElementById('studentSummary').classList.add('hidden');
   document.getElementById('categoryView').classList.remove('hidden');
   document.getElementById('breakPanel').classList.add('hidden');
   document.getElementById('feedbackText').textContent = '';
   selectedCategory = null;
+  selectedLessonSet = null;
+  reviewMode = false;
   activeQuests = [];
+  refreshStudentContent();
+}
+
+function backToLessonSets() {
+  clearInterval(gentleTimerInterval);
+  gentleTimerInterval = null;
+  gentleTimerPaused = false;
+  document.getElementById('quizBox').classList.add('hidden');
+  document.getElementById('studentSummary').classList.add('hidden');
+  document.getElementById('lessonSetView').classList.remove('hidden');
+  document.getElementById('categoryView').classList.add('hidden');
+  document.getElementById('breakPanel').classList.add('hidden');
+  document.getElementById('feedbackText').textContent = '';
+  activeQuests = [];
+  refreshStudentContent();
 }
 
 // Breaks pause the optional timer.

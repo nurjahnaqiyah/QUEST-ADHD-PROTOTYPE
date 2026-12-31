@@ -24,8 +24,8 @@
       <span id="currentUserBadge" class="badge user-badge hidden"></span>
       <span id="statusBadge" class="badge online" role="status">● Online</span>
       <span id="pendingSyncBadge" class="badge pending-sync hidden" role="status"></span>
-      <button id="headerLogoutButton" class="btn-small neutral header-logout hidden" type="button" onclick="logout()" data-i18n="logout">Log out</button>
     </div>
+    <button id="headerLogoutButton" class="btn-small neutral header-logout hidden" type="button" onclick="logout()" data-i18n="logout">Log out</button>
   </header>
 
   <main>
@@ -77,13 +77,30 @@
           <input id="gentleTimerToggle" type="checkbox">
           <span data-i18n="gentleTimer">Optional gentle 60-second timer. You can continue after it ends.</span>
         </label>
-        <h2 class="section-title" data-i18n="choosePath">Choose a learning path</h2>
+        <div class="section-heading path-heading">
+          <h2 class="section-title" data-i18n="choosePath">Choose a learning path</h2>
+          <button class="btn-small neutral" type="button" onclick="refreshStudentContent()" data-i18n="refreshQuestions">Refresh questions</button>
+        </div>
         <div id="categoryList" class="category-grid"></div>
+      </div>
+
+      <div id="lessonSetView" class="hidden">
+        <div class="mission-top">
+          <button class="text-button" type="button" onclick="backToCategories()">← <span data-i18n="allPaths">All paths</span></button>
+          <button class="btn-small neutral" type="button" onclick="refreshStudentContent()" data-i18n="refreshQuestions">Refresh questions</button>
+        </div>
+        <h2 id="lessonSetsTitle" class="section-title"></h2>
+        <p class="gentle-note lesson-set-note" data-i18n="lessonSetProgressNote">Questions answered correctly are skipped. Incorrect answers stay available to practise.</p>
+        <div id="reviewModeControls" class="review-mode-controls hidden">
+          <button id="reviewModeToggle" class="btn-small neutral" type="button" onclick="toggleReviewMode()" aria-pressed="false"></button>
+          <p id="reviewModeNote" class="gentle-note hidden" role="status" aria-live="polite"></p>
+        </div>
+        <div id="lessonSetList" class="category-grid"></div>
       </div>
 
       <section id="quizBox" class="mission-card hidden" aria-live="polite">
         <div class="mission-top">
-          <button class="text-button" type="button" onclick="backToCategories()">← <span data-i18n="allPaths">All paths</span></button>
+          <button class="text-button" type="button" onclick="backToLessonSets()">← <span data-i18n="allLessonSets">All lesson sets</span></button>
           <span id="activeCategoryBadge" class="student-summary-badge"></span>
         </div>
         <p id="gentleTimerStatus" class="timer-status hidden" role="status"></p>
@@ -118,7 +135,8 @@
         <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
         <p id="summaryStats" class="summary-stats"></p>
         <div class="summary-actions">
-          <button class="btn primary" type="button" onclick="restartQuests()">🔁 <span data-i18n="tryAgain">Try this path again</span></button>
+          <button id="retryMissedButton" class="btn primary" type="button" onclick="retryMissedQuestions()">🔁 <span data-i18n="retryMissedQuestions">Retry missed questions</span></button>
+          <button class="btn secondary" type="button" onclick="backToLessonSets()">📚 <span data-i18n="chooseAnotherLessonSet">Choose another lesson set</span></button>
           <button class="btn secondary" type="button" onclick="backToCategories()">🗺️ <span data-i18n="chooseAnother">Choose another path</span></button>
         </div>
       </section>
@@ -133,6 +151,8 @@
         <h2 data-i18n="createMission">Create or edit a mission</h2>
         <label for="newTaskCategory" data-i18n="category">Learning path</label>
         <select id="newTaskCategory"></select>
+        <label for="newTaskLessonSet" data-i18n="lessonSetLabel">Lesson or session set</label>
+        <select id="newTaskLessonSet" required></select>
         <label for="newTaskName" data-i18n="questionLabel">Question</label>
         <input id="newTaskName" type="text" data-i18n-placeholder="questionPlaceholder" placeholder="Write a short, clear question">
         <div class="form-grid">
@@ -186,6 +206,19 @@
       <div class="category-dialog-actions">
         <button class="btn-small neutral" type="button" onclick="closeCategoryDialog()" data-i18n="cancelCategory">Cancel</button>
         <button class="btn secondary" type="submit" data-i18n="addCategory">Add category</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="lessonSetDialog" class="category-dialog" aria-labelledby="lessonSetDialogTitle">
+    <h2 id="lessonSetDialogTitle" data-i18n="newLessonSetTitle">New lesson or session set</h2>
+    <p data-i18n="newLessonSetHint">Give this question set a short name, such as Week 2 or Fractions practice.</p>
+    <form id="lessonSetForm">
+      <label for="newLessonSetName" data-i18n="lessonSetName">Set name</label>
+      <input id="newLessonSetName" type="text" maxlength="40" data-i18n-placeholder="lessonSetPlaceholder" placeholder="Example: Week 2" required>
+      <p id="lessonSetDialogError" class="error-text" role="alert"></p>
+      <div class="category-dialog-actions">
+        <button class="btn-small neutral" type="button" onclick="closeLessonSetDialog()" data-i18n="cancelCategory">Cancel</button>
+        <button class="btn secondary" type="submit" data-i18n="addLessonSet">Add set</button>
       </div>
     </form>
   </dialog>

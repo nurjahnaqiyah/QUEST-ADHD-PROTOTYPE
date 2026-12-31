@@ -46,24 +46,26 @@ These are public demo credentials. Change them before a classroom demonstration 
 
 1. Sign in with an account created by the admin.
 2. Optionally turn on the gentle 60-second timer. It never ends a mission or marks an answer wrong, and pauses while taking a break.
-3. Pick a learning path: Number garden, Word meadow, or Thinking trail.
-4. Press **Start mission**, choose an answer, and read or listen to the feedback.
+3. Pick a learning path, then choose a lesson or session set.
+4. Start the set and answer its questions. Questions answered correctly are skipped next time; missed questions remain available to practise. Use **Review completed questions** to repeat questions you have already answered correctly.
 5. Use **Hear it** to read the question aloud, or **Take a little break** to pause.
-6. Finish the short mission to see the summary, then retry the path or choose another.
+6. Finish the set to see the summary, retry missed questions, or choose another set.
 
 Correct answers earn 10 stars. Points and attempts are saved to the shared server database for the signed-in student. If the connection drops after sign-in, answers can be saved in that browser and synced when the connection returns; their scores are checked after sync.
+Use **Refresh questions** on the path or set screen to load lesson sets and questions added while you are signed in.
 
 ## Teacher guide
 
 Sign in as `teacher` to:
 
-- Choose **Add a new category** from the mission's Learning path dropdown to add a category, then create, edit, and delete missions shared with the classroom. The mission list is grouped by category.
-- Enter a new category name once. It appears unchanged in both interface languages and becomes a student learning path after at least one active mission is added to it. Students already signed in should refresh or sign in again to load new paths.
-- Review one summary per student, including accuracy, correct answers, points, and performance by learning path.
-- Expand **View attempts** to inspect the student's recent answers.
+- Choose a learning path, then choose or add a lesson/session set in the mission form. Save questions to keep building that set during teaching. The mission list is grouped by category and set.
+- Choose **Add a new category** from the Learning path dropdown to create a path. Names remain as entered. Students can refresh their question list to load new paths, sets, and questions.
+- Lesson/session sets are shared with all student accounts; this prototype does not assign sets to separate classroom groups.
+- Review each student's accuracy, correct and incorrect question counts, points, and progress by learning path and lesson/session set.
+- Expand **View progress by lesson set** for correct and incorrect counts. Each question is counted once and considered correct after the student answers it correctly; question text and per-answer star values are not shown.
 - Use **Print report** to print or save the report as a PDF through the browser's print dialog.
 
-Reports include at most the most recent 100 attempts per student. Teacher-created mission text is saved as entered; it is not automatically translated.
+Reports use each student's full attempt history to calculate question progress. Teacher-created question and set names are saved as entered; they are not automatically translated.
 
 ## Admin guide
 

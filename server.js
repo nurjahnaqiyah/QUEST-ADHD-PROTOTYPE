@@ -58,6 +58,7 @@ database.exec(`
   CREATE TABLE IF NOT EXISTS missions (
     id INTEGER PRIMARY KEY,
     category TEXT NOT NULL REFERENCES categories(name),
+    lesson_set TEXT NOT NULL DEFAULT 'Lesson 1',
     question TEXT NOT NULL,
     options TEXT NOT NULL,
     answer_index INTEGER NOT NULL CHECK (answer_index BETWEEN 0 AND 2),
@@ -91,6 +92,7 @@ database.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS attempts_by_student ON attempts(student_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS attempts_by_student_mission_status ON attempts(student_id, mission_id, is_correct);
   CREATE INDEX IF NOT EXISTS sessions_by_expiration ON sessions(expires_at);
 `);
 
@@ -147,6 +149,12 @@ function migrateMissionCategories() {
   if (violations.length) throw new Error('Mission category migration left invalid database references.');
 }
 
+function migrateMissionLessonSets() {
+  const columns = database.prepare('PRAGMA table_info(missions)').all();
+  if (columns.some(column => column.name === 'lesson_set')) return;
+  database.exec("ALTER TABLE missions ADD COLUMN lesson_set TEXT NOT NULL DEFAULT 'Lesson 1'");
+}
+
 // Hash passwords with a random salt and a slow KDF.
 function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   const hash = pbkdf2Sync(password, salt, PASSWORD_ITERATIONS, 32, 'sha256').toString('hex');
@@ -178,12 +186,13 @@ function seedDatabase() {
   const missionCount = database.prepare('SELECT COUNT(*) AS count FROM missions').get().count;
   if (missionCount === 0) {
     const insertMission = database.prepare(`
-      INSERT INTO missions (category, question, options, answer_index, created_at)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO missions (category, lesson_set, question, options, answer_index, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
     `);
     for (const mission of defaultQuests) {
       insertMission.run(
         mission.category,
+        mission.lessonSet || 'Lesson 1',
         JSON.stringify(mission.question),
         JSON.stringify(mission.options),
         mission.answerIndex,
@@ -195,6 +204,7 @@ function seedDatabase() {
 
 seedCategories();
 migrateMissionCategories();
+migrateMissionLessonSets();
 seedDatabase();
 
 // Do not cache account-specific API data.
@@ -290,6 +300,7 @@ function publicMission(row, includeAnswer) {
   const mission = {
     id: row.id,
     category: row.category,
+    lessonSet: row.lesson_set,
     question: parseJsonValue(row.question),
     options: JSON.parse(row.options)
   };
@@ -303,6 +314,15 @@ function validateMission(body) {
     ? database.prepare('SELECT name FROM categories WHERE name = ? COLLATE NOCASE').get(body.category)
     : null;
   if (!category) throw fail(400, 'Choose a valid learning path.');
+  const requestedLessonSet = typeof body.lessonSet === 'string' ? body.lessonSet.trim() : 'Lesson 1';
+  if (!requestedLessonSet || requestedLessonSet.length > 40) {
+    throw fail(400, 'Lesson or session names must be between 1 and 40 characters.');
+  }
+  const existingLessonSet = database.prepare(`
+    SELECT lesson_set FROM missions
+    WHERE category = ? AND lesson_set = ? COLLATE NOCASE AND active = 1
+    LIMIT 1
+  `).get(category.name, requestedLessonSet);
   if (typeof body.question !== 'string' || !body.question.trim()) throw fail(400, 'Enter a question.');
   if (!Array.isArray(body.options) || body.options.length !== 3 ||
       body.options.some(option => typeof option !== 'string' || !option.trim())) {
@@ -313,6 +333,7 @@ function validateMission(body) {
   }
   return {
     category: category.name,
+    lessonSet: existingLessonSet ? existingLessonSet.lesson_set : requestedLessonSet,
     question: body.question.trim(),
     options: body.options.map(option => option.trim()),
     answerIndex: body.answerIndex
@@ -378,12 +399,10 @@ function insertAttempt(user, mission, selectedIndex, language, requestId) {
   }
 }
 
-// Aggregate lifetime progress per student and attach only the most recent 100 attempts.
+// Summarize lifetime question progress by student, category, and lesson set.
 function teacherReports() {
   const students = database.prepare(`
     SELECT users.id, users.username, users.points,
-      COUNT(attempts.id) AS attempts_count,
-      COALESCE(SUM(attempts.is_correct), 0) AS correct_count,
       COALESCE(SUM(attempts.points_earned), 0) AS earned_points,
       MAX(attempts.created_at) AS last_active
     FROM users
@@ -393,46 +412,50 @@ function teacherReports() {
     ORDER BY users.username COLLATE NOCASE
   `).all();
 
-  const categoryRows = database.prepare(`
-    SELECT category, COUNT(*) AS attempts_count, SUM(is_correct) AS correct_count
-    FROM attempts
-    WHERE student_id = ?
-    GROUP BY category
-  `);
-  const attemptRows = database.prepare(`
-    SELECT category, question, is_correct, points_earned, created_at
-    FROM attempts
-    WHERE student_id = ?
-    ORDER BY created_at DESC, id DESC
-    LIMIT 100
+  const questionProgressRows = database.prepare(`
+    SELECT question_progress.category, question_progress.lesson_set,
+      COUNT(*) AS questions_attempted,
+      SUM(question_progress.is_correct) AS correct_questions
+    FROM (
+      SELECT attempts.category,
+        COALESCE(missions.lesson_set, 'Lesson 1') AS lesson_set,
+        attempts.mission_id,
+        attempts.question,
+        MAX(attempts.is_correct) AS is_correct
+      FROM attempts
+      LEFT JOIN missions ON missions.id = attempts.mission_id
+      WHERE attempts.student_id = ?
+      GROUP BY attempts.category, COALESCE(missions.lesson_set, 'Lesson 1'),
+        attempts.mission_id, attempts.question
+    ) AS question_progress
+    GROUP BY question_progress.category, question_progress.lesson_set
+    ORDER BY question_progress.category COLLATE NOCASE,
+      question_progress.lesson_set COLLATE NOCASE
   `);
 
   return students.map(student => {
-    const categories = categoryRows.all(student.id).map(row => ({
+    const questionProgress = questionProgressRows.all(student.id).map(row => ({
       category: row.category,
-      attempts: row.attempts_count,
-      correct: row.correct_count
+      lessonSet: row.lesson_set,
+      correct: row.correct_questions,
+      incorrect: row.questions_attempted - row.correct_questions
     }));
-    const attempts = attemptRows.all(student.id).map(row => ({
-      category: row.category,
-      task: row.question,
-      status: row.is_correct ? 'correct' : 'try',
-      score: row.points_earned,
-      time: row.created_at
-    }));
+    const correctQuestions = questionProgress.reduce((total, set) => total + set.correct, 0);
+    const incorrectQuestions = questionProgress.reduce((total, set) => total + set.incorrect, 0);
+    const questionsAttempted = correctQuestions + incorrectQuestions;
     return {
       id: student.id,
       username: student.username,
       points: student.points,
-      attemptsCount: student.attempts_count,
-      correctCount: student.correct_count,
-      accuracy: student.attempts_count
-        ? Math.round((student.correct_count / student.attempts_count) * 100)
+      questionsAttempted,
+      correctQuestions,
+      incorrectQuestions,
+      accuracy: questionsAttempted
+        ? Math.round((correctQuestions / questionsAttempted) * 100)
         : 0,
       earnedPoints: student.earned_points,
       lastActive: student.last_active,
-      categories,
-      attempts
+      questionProgress
     };
   });
 }
@@ -516,7 +539,19 @@ async function handleApi(request, response, url) {
   if (pathname === '/api/missions' && request.method === 'GET') {
     const user = requireUser(request);
     const missions = database.prepare('SELECT * FROM missions WHERE active = 1 ORDER BY id').all();
-    return json(response, 200, { missions: missions.map(mission => publicMission(mission, user.role !== 'student')) });
+    const completedMissionIds = user.role === 'student'
+      ? new Set(database.prepare(`
+          SELECT DISTINCT mission_id
+          FROM attempts
+          WHERE student_id = ? AND is_correct = 1 AND mission_id IS NOT NULL
+        `).all(user.id).map(attempt => attempt.mission_id))
+      : null;
+    return json(response, 200, {
+      missions: missions.map(mission => ({
+        ...publicMission(mission, user.role !== 'student'),
+        ...(completedMissionIds ? { completed: completedMissionIds.has(mission.id) } : {})
+      }))
+    });
   }
 
   // Score student answers on the server.
@@ -553,9 +588,16 @@ async function handleApi(request, response, url) {
     requireUser(request, ['teacher']);
     const mission = validateMission(await readJson(request));
     const result = database.prepare(`
-      INSERT INTO missions (category, question, options, answer_index, created_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(mission.category, mission.question, JSON.stringify(mission.options), mission.answerIndex, new Date().toISOString());
+      INSERT INTO missions (category, lesson_set, question, options, answer_index, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      mission.category,
+      mission.lessonSet,
+      mission.question,
+      JSON.stringify(mission.options),
+      mission.answerIndex,
+      new Date().toISOString()
+    );
     const saved = database.prepare('SELECT * FROM missions WHERE id = ?').get(Number(result.lastInsertRowid));
     return json(response, 201, { mission: publicMission(saved, true) });
   }
@@ -564,13 +606,30 @@ async function handleApi(request, response, url) {
   if (missionMatch && request.method === 'PUT') {
     requireUser(request, ['teacher']);
     const mission = validateMission(await readJson(request));
-    const result = database.prepare(`
-      UPDATE missions
-      SET category = ?, question = ?, options = ?, answer_index = ?
-      WHERE id = ? AND active = 1
-    `).run(mission.category, mission.question, JSON.stringify(mission.options), mission.answerIndex, Number(missionMatch[1]));
-    if (result.changes === 0) throw fail(404, 'Mission not found.');
-    const saved = database.prepare('SELECT * FROM missions WHERE id = ?').get(Number(missionMatch[1]));
+    const missionId = Number(missionMatch[1]);
+    database.exec('BEGIN IMMEDIATE');
+    let saved;
+    try {
+      const existing = database.prepare('SELECT id FROM missions WHERE id = ? AND active = 1').get(missionId);
+      if (!existing) throw fail(404, 'Mission not found.');
+      database.prepare('UPDATE missions SET active = 0 WHERE id = ?').run(missionId);
+      const result = database.prepare(`
+        INSERT INTO missions (category, lesson_set, question, options, answer_index, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(
+        mission.category,
+        mission.lessonSet,
+        mission.question,
+        JSON.stringify(mission.options),
+        mission.answerIndex,
+        new Date().toISOString()
+      );
+      saved = database.prepare('SELECT * FROM missions WHERE id = ?').get(Number(result.lastInsertRowid));
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
     return json(response, 200, { mission: publicMission(saved, true) });
   }
 
